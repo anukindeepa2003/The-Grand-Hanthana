@@ -1,0 +1,15 @@
+node_modules/
+.next/
+dist/
+build/
+coverage/
+.env
+.env.local
+.env.*.local
+.superpowers/
+.worktrees/
+uploads/
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
