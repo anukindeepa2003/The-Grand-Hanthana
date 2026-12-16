@@ -12,9 +12,12 @@ import { BookingsModule } from './modules/bookings/bookings.module';
 import { CmsModule } from './modules/cms/cms.module';
 import { EnquiriesModule } from './modules/enquiries/enquiries.module';
 import { HealthModule } from './modules/health/health.module';
+import { IcalModule } from './modules/ical/ical.module';
+import { IntegrationsModule } from './modules/integrations/integrations.module';
 import { MediaModule } from './modules/media/media.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { PricingModule } from './modules/pricing/pricing.module';
+import { ReportsModule } from './modules/reports/reports.module';
 import { RoomsModule } from './modules/rooms/rooms.module';
 import { UsersModule } from './modules/users/users.module';
 
@@ -45,6 +48,9 @@ import { UsersModule } from './modules/users/users.module';
     PricingModule,
     NotificationsModule,
     BookingsModule,
+    IcalModule,
+    IntegrationsModule,
+    ReportsModule,
   ],
 })
 export class AppModule {}
