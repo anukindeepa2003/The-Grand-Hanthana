@@ -39,6 +39,31 @@ describe('shared Zod schemas', () => {
     });
     expect(valid.success).toBe(true);
 
+    const withAllocations = QuoteRequestSchema.safeParse({
+      checkInDate: '2026-12-20',
+      checkOutDate: '2026-12-22',
+      countryCode: 'GB',
+      adults: 3,
+      children: 1,
+      infants: 1,
+      rooms: [{ roomCategoryId: 'cat-deluxe', quantity: 2 }],
+      roomAllocations: [
+        {
+          roomCategoryId: 'cat-deluxe',
+          assignedAdults: 2,
+          assignedChildren: 0,
+          assignedInfants: 1,
+        },
+        {
+          roomCategoryId: 'cat-deluxe',
+          assignedAdults: 1,
+          assignedChildren: 1,
+          assignedInfants: 0,
+        },
+      ],
+    });
+    expect(withAllocations.success).toBe(true);
+
     const reversed = QuoteRequestSchema.safeParse({
       checkInDate: '2026-12-22',
       checkOutDate: '2026-12-20',

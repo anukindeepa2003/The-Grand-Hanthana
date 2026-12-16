@@ -18,6 +18,15 @@ export const RoomSelectionSchema = z.object({
   quantity: z.number().int().min(1).max(20),
 });
 
+export const RoomAllocationGuestSchema = z.object({
+  roomCategoryId: z.string().trim().min(1),
+  assignedAdults: z.number().int().min(0).max(40),
+  assignedChildren: z.number().int().min(0).max(20).default(0),
+  assignedInfants: z.number().int().min(0).max(10).default(0),
+});
+
+export type RoomAllocationGuest = z.infer<typeof RoomAllocationGuestSchema>;
+
 export const ExtraSelectionSchema = z.object({
   extraServiceId: z.string().trim().min(1),
   quantity: z.number().int().min(1).max(50).default(1),
@@ -34,6 +43,7 @@ const QuoteBaseSchema = z.object({
   children: z.number().int().min(0).max(20).default(0),
   infants: z.number().int().min(0).max(10).default(0),
   rooms: z.array(RoomSelectionSchema).min(1),
+  roomAllocations: z.array(RoomAllocationGuestSchema).min(1).optional(),
   mealPlanCode: MealPlanCodeSchema.optional(),
   mealPlanId: z.string().trim().min(1).optional(),
   promoCode: z.string().trim().max(60).optional(),

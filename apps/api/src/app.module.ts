@@ -7,10 +7,12 @@ import { CryptoModule } from './common/crypto/crypto.module';
 import { PrismaModule } from './common/prisma/prisma.module';
 import { RevalidateModule } from './common/revalidate/revalidate.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { AvailabilityModule } from './modules/availability/availability.module';
 import { CmsModule } from './modules/cms/cms.module';
 import { EnquiriesModule } from './modules/enquiries/enquiries.module';
 import { HealthModule } from './modules/health/health.module';
 import { MediaModule } from './modules/media/media.module';
+import { PricingModule } from './modules/pricing/pricing.module';
 import { RoomsModule } from './modules/rooms/rooms.module';
 import { UsersModule } from './modules/users/users.module';
 
@@ -37,6 +39,8 @@ import { UsersModule } from './modules/users/users.module';
     CmsModule,
     EnquiriesModule,
     RoomsModule,
+    AvailabilityModule,
+    PricingModule,
   ],
 })
 export class AppModule {}

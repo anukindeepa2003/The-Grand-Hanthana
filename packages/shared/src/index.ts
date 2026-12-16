@@ -63,8 +63,10 @@ export {
   IsoDateSchema,
   MealPlanCodeSchema,
   QuoteRequestSchema,
+  RoomAllocationGuestSchema,
   RoomSelectionSchema,
   type CreateBooking,
   type CreateEnquiry,
   type QuoteRequest,
+  type RoomAllocationGuest,
 } from './schemas/booking';
