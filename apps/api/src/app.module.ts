@@ -5,8 +5,12 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { AuditLogModule } from './common/audit/audit-log.module';
 import { CryptoModule } from './common/crypto/crypto.module';
 import { PrismaModule } from './common/prisma/prisma.module';
+import { RevalidateModule } from './common/revalidate/revalidate.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { CmsModule } from './modules/cms/cms.module';
+import { EnquiriesModule } from './modules/enquiries/enquiries.module';
 import { HealthModule } from './modules/health/health.module';
+import { MediaModule } from './modules/media/media.module';
 import { UsersModule } from './modules/users/users.module';
 
 @Module({
@@ -24,9 +28,13 @@ import { UsersModule } from './modules/users/users.module';
     PrismaModule,
     CryptoModule,
     AuditLogModule,
+    RevalidateModule,
     AuthModule,
     UsersModule,
     HealthModule,
+    MediaModule,
+    CmsModule,
+    EnquiriesModule,
   ],
 })
 export class AppModule {}
