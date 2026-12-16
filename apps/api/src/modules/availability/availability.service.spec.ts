@@ -348,6 +348,54 @@ describe('AvailabilityService', () => {
     expect(freeLate.map((u) => u.id)).toEqual(['unit-a']);
   });
 
+  it('does not suppress RoomBlock linked to a PENDING booking with holdExpiresAt: null (matches active-hold rule)', async () => {
+    const now = new Date('2026-12-16T03:00:00.000Z');
+    const unitA = makeUnit({ id: 'unit-a', unitCode: 'HS-01' });
+    prisma.roomUnit.findMany.mockResolvedValue([unitA]);
+    prisma.roomBlock.findMany.mockResolvedValue([
+      makeRoomBlock({
+        id: 'blk-pending-null-expiry',
+        roomUnitId: 'unit-a',
+        startDate: '2026-12-20',
+        endDate: '2026-12-22',
+        promotedBooking: {
+          id: 'b-pending-null',
+          status: 'PENDING',
+          holdExpiresAt: null,
+        },
+      }),
+    ]);
+
+    const occupied = await service.getOccupiedIntervalsByUnit(
+      ['unit-a'],
+      '2026-12-20',
+      '2026-12-22',
+      { now },
+    );
+    expect(occupied.get('unit-a')).toEqual([
+      {
+        start: '2026-12-20',
+        end: '2026-12-22',
+        source: 'ROOM_BLOCK',
+        roomBlockId: 'blk-pending-null-expiry',
+      },
+    ]);
+
+    const roomBlockWhere = prisma.roomBlock.findMany.mock.calls[0][0].where;
+    expect(roomBlockWhere.NOT.promotedBooking.is.OR).toEqual([
+      { status: { in: ['CONFIRMED', 'CHECKED_IN', 'CHECKED_OUT'] } },
+      { status: 'PENDING', holdExpiresAt: { gt: now } },
+    ]);
+
+    const freeUnits = await service.findContinuouslyFreeUnits(
+      'cat-1',
+      '2026-12-20',
+      '2026-12-22',
+      { now },
+    );
+    expect(freeUnits).toEqual([]);
+  });
+
   it('Review Focus #5: disables today at 09:00 Asia/Colombo (03:30Z) and keeps today bookable at 08:59 Asia/Colombo (03:29Z)', async () => {
     const unitA = makeUnit({ id: 'unit-a', unitCode: 'HS-01' });
     const unitB = makeUnit({ id: 'unit-b', unitCode: 'HS-02' });

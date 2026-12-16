@@ -52,7 +52,7 @@ function isActivePromotedBooking(
   }
   if (booking.status === 'PENDING') {
     if (booking.holdExpiresAt === null || booking.holdExpiresAt === undefined) {
-      return true;
+      return false;
     }
     return new Date(booking.holdExpiresAt).getTime() > now.getTime();
   }
@@ -158,7 +158,6 @@ export class AvailabilityService {
                     },
                   },
                   { status: 'PENDING', holdExpiresAt: { gt: now } },
-                  { status: 'PENDING', holdExpiresAt: null },
                 ],
               },
             },
