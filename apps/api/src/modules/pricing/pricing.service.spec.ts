@@ -672,4 +672,50 @@ describe('PricingService', () => {
     expect(cappedResident.serviceChargeAmount).toBe(0);
     expect(cappedResident.totalAmount).toBe(0);
   });
+
+  it('supports skipSameDayCutoff and includeUnpublished options for admin manual bookings and stay edits', async () => {
+    const afterCutoffNow = new Date('2026-12-16T08:30:00.000Z'); // 14:00 Asia/Colombo (> 09:00 cutoff)
+    const unpublishedCategory = makeCategory({
+      id: 'cat-unpub',
+      slug: 'hidden-suite',
+      name: 'Hidden Suite',
+      isPublished: false,
+    });
+    prisma.roomCategory.findMany.mockResolvedValue([unpublishedCategory]);
+
+    await expect(
+      service.calculateQuote(
+        {
+          checkInDate: '2026-12-16',
+          checkOutDate: '2026-12-18',
+          countryCode: 'GB',
+          adults: 2,
+          rooms: [{ roomCategoryId: 'cat-unpub', quantity: 1 }],
+        },
+        { now: afterCutoffNow },
+      ),
+    ).rejects.toThrow(BadRequestException);
+
+    const adminQuote = await service.calculateQuote(
+      {
+        checkInDate: '2026-12-16',
+        checkOutDate: '2026-12-18',
+        countryCode: 'GB',
+        adults: 2,
+        rooms: [{ roomCategoryId: 'cat-unpub', quantity: 1 }],
+      },
+      {
+        now: afterCutoffNow,
+        skipSameDayCutoff: true,
+        includeUnpublished: true,
+      },
+    );
+
+    expect(adminQuote.totalAmount).toBe(200);
+    expect(prisma.roomCategory.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: { id: { in: ['cat-unpub'] } },
+      }),
+    );
+  });
 });

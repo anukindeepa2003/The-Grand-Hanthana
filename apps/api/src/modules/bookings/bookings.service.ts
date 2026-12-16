@@ -579,6 +579,15 @@ export class BookingsService {
     }
   }
 
+  private async lockBookingRowForUpdate(
+    tx: Prisma.TransactionClient,
+    id: string,
+  ): Promise<void> {
+    await tx.$queryRaw<Array<{ id: string }>>`
+      SELECT id FROM "Booking" WHERE id = ${id} FOR UPDATE
+    `;
+  }
+
   private async lockCategoryUnitsForUpdate(
     tx: Prisma.TransactionClient,
     categoryIds: string[],
@@ -950,7 +959,7 @@ export class BookingsService {
     const [, , guestWhatsappLink] = await Promise.all([
       this.safeSendEmail('RECEIVED_GUEST', notificationContext),
       this.safeSendEmail('RECEIVED_STAFF', notificationContext),
-      this.notifications.buildBookingWhatsAppLink(
+      this.safeBuildWhatsAppLink(
         {
           bookingRef: createdBooking.bookingRef,
           guestName: parsed.fullName.trim(),
@@ -1040,7 +1049,7 @@ export class BookingsService {
       booking.displayCurrency,
     );
 
-    const guestWhatsappLink = await this.notifications.buildBookingWhatsAppLink(
+    const guestWhatsappLink = await this.safeBuildWhatsAppLink(
       {
         bookingRef: booking.bookingRef,
         guestName: booking.guest?.fullName ?? 'Guest',
@@ -1247,6 +1256,8 @@ export class BookingsService {
     const setting = await this.getSiteSettingOrThrow();
     const quote = await this.pricing.calculateQuote(toQuoteRequest(parsed), {
       now,
+      skipSameDayCutoff: true,
+      includeUnpublished: true,
     });
 
     const categoryIds = Array.from(
@@ -1460,6 +1471,8 @@ export class BookingsService {
     }
 
     const updatedBooking = await this.prisma.$transaction(async (tx) => {
+      await this.lockBookingRowForUpdate(tx, id);
+
       const current = await tx.booking.findUnique({
         where: { id },
         include: BOOKING_INCLUDE,
@@ -1473,67 +1486,67 @@ export class BookingsService {
         );
       }
 
-      if (current.status === 'EXPIRED') {
-        const allocations = current.allocations ?? [];
-        const categoryIds = Array.from(
-          new Set(allocations.map((a) => a.roomCategoryId)),
-        ).sort();
-        await this.lockCategoryUnitsForUpdate(tx, categoryIds, true);
+      const allocations = current.allocations ?? [];
+      const categoryIds = Array.from(
+        new Set(allocations.map((a) => a.roomCategoryId)),
+      ).sort();
+      await this.lockCategoryUnitsForUpdate(tx, categoryIds, true);
 
-        const checkInIso = toIsoDateString(current.checkInDate);
-        const checkOutIso = toIsoDateString(current.checkOutDate);
+      const checkInIso = toIsoDateString(current.checkInDate);
+      const checkOutIso = toIsoDateString(current.checkOutDate);
 
-        const byCategory = new Map<string, typeof allocations>();
-        for (const alloc of allocations) {
-          const list = byCategory.get(alloc.roomCategoryId) ?? [];
-          list.push(alloc);
-          byCategory.set(alloc.roomCategoryId, list);
+      const byCategory = new Map<string, typeof allocations>();
+      for (const alloc of allocations) {
+        const list = byCategory.get(alloc.roomCategoryId) ?? [];
+        list.push(alloc);
+        byCategory.set(alloc.roomCategoryId, list);
+      }
+
+      for (const [categoryId, categoryAllocs] of byCategory.entries()) {
+        const freeUnits = await this.availability.findContinuouslyFreeUnits(
+          categoryId,
+          checkInIso,
+          checkOutIso,
+          { tx, now, excludeBookingId: current.id },
+        );
+        if (freeUnits.length < categoryAllocs.length) {
+          throw new ConflictException(
+            'Selected room units are no longer continuously available for these dates',
+          );
         }
 
-        for (const [categoryId, categoryAllocs] of byCategory.entries()) {
-          const freeUnits = await this.availability.findContinuouslyFreeUnits(
-            categoryId,
-            checkInIso,
-            checkOutIso,
-            { tx, now, excludeBookingId: current.id },
-          );
-          if (freeUnits.length < categoryAllocs.length) {
+        const freeIdSet = new Set(freeUnits.map((u) => u.id));
+        const usedUnitIds = new Set<string>();
+        const needsReassign: typeof categoryAllocs = [];
+
+        for (const alloc of categoryAllocs) {
+          if (freeIdSet.has(alloc.roomUnitId) && !usedUnitIds.has(alloc.roomUnitId)) {
+            usedUnitIds.add(alloc.roomUnitId);
+          } else {
+            needsReassign.push(alloc);
+          }
+        }
+
+        const remainingFree = freeUnits.filter((u) => !usedUnitIds.has(u.id));
+        for (let i = 0; i < needsReassign.length; i += 1) {
+          const targetUnit = remainingFree[i];
+          if (!targetUnit) {
             throw new ConflictException(
               'Selected room units are no longer continuously available for these dates',
             );
           }
-
-          const freeIdSet = new Set(freeUnits.map((u) => u.id));
-          const usedUnitIds = new Set<string>();
-          const needsReassign: typeof categoryAllocs = [];
-
-          for (const alloc of categoryAllocs) {
-            if (freeIdSet.has(alloc.roomUnitId) && !usedUnitIds.has(alloc.roomUnitId)) {
-              usedUnitIds.add(alloc.roomUnitId);
-            } else {
-              needsReassign.push(alloc);
-            }
-          }
-
-          const remainingFree = freeUnits.filter((u) => !usedUnitIds.has(u.id));
-          for (let i = 0; i < needsReassign.length; i += 1) {
-            const targetUnit = remainingFree[i];
-            if (!targetUnit) {
-              throw new ConflictException(
-                'Selected room units are no longer continuously available for these dates',
-              );
-            }
-            usedUnitIds.add(targetUnit.id);
-            await tx.bookingRoomAllocation.update({
-              where: { id: needsReassign[i].id },
-              data: { roomUnitId: targetUnit.id },
-            });
-          }
+          usedUnitIds.add(targetUnit.id);
+          await tx.bookingRoomAllocation.update({
+            where: { id: needsReassign[i].id },
+            data: { roomUnitId: targetUnit.id },
+          });
         }
+      }
 
-        if (current.promoCodeId) {
-          await this.incrementPromoInTx(tx, current.promoCodeId);
-        }
+      // Only re-increment promo usage when recovering an EXPIRED hold (HoldExpiryService already decremented it);
+      // still-PENDING holds (even overdue before cron runs) still hold their promo increment.
+      if (current.status === 'EXPIRED' && current.promoCodeId) {
+        await this.incrementPromoInTx(tx, current.promoCodeId);
       }
 
       return tx.booking.update({
@@ -1573,7 +1586,7 @@ export class BookingsService {
         'APPROVED',
         this.toEmailContext(updatedBooking, waContext),
       ),
-      this.notifications.buildBookingWhatsAppLink(waContext, 'confirm'),
+      this.safeBuildWhatsAppLink(waContext, 'confirm'),
     ]);
 
     return {
@@ -1607,6 +1620,8 @@ export class BookingsService {
     }
 
     const updatedBooking = await this.prisma.$transaction(async (tx) => {
+      await this.lockBookingRowForUpdate(tx, id);
+
       const current = await tx.booking.findUnique({
         where: { id },
         include: BOOKING_INCLUDE,
@@ -1651,7 +1666,7 @@ export class BookingsService {
         'DECLINED',
         this.toEmailContext(updatedBooking, waContext, { declineReason }),
       ),
-      this.notifications.buildBookingWhatsAppLink(waContext, 'decline'),
+      this.safeBuildWhatsAppLink(waContext, 'decline'),
     ]);
 
     return {
@@ -1687,6 +1702,8 @@ export class BookingsService {
     }
 
     const updatedBooking = await this.prisma.$transaction(async (tx) => {
+      await this.lockBookingRowForUpdate(tx, id);
+
       const current = await tx.booking.findUnique({
         where: { id },
         include: BOOKING_INCLUDE,
@@ -1761,12 +1778,36 @@ export class BookingsService {
     }
 
     const updatedBooking = await this.prisma.$transaction(async (tx) => {
+      await this.lockBookingRowForUpdate(tx, id);
+
       const current = await tx.booking.findUnique({
         where: { id },
         include: BOOKING_INCLUDE,
       });
       if (!current) {
         throw new NotFoundException('Booking not found');
+      }
+
+      const datesChanged =
+        parsed.checkInDate !== undefined || parsed.checkOutDate !== undefined;
+      const guestsChanged =
+        parsed.adults !== undefined ||
+        parsed.children !== undefined ||
+        parsed.infants !== undefined;
+      const unitsChanged = parsed.roomUnitAssignments !== undefined;
+
+      const EDITABLE_STAY_STATUSES: BookingStatus[] = [
+        'PENDING',
+        'CONFIRMED',
+        'CHECKED_IN',
+      ];
+      if (
+        (datesChanged || guestsChanged || unitsChanged) &&
+        !EDITABLE_STAY_STATUSES.includes(current.status)
+      ) {
+        throw new BadRequestException(
+          `Cannot modify stay dates, guests, or room units for booking in status ${current.status}`,
+        );
       }
 
       if (parsed.status) {
@@ -1789,15 +1830,15 @@ export class BookingsService {
         throw new BadRequestException('checkOutDate must be after checkInDate');
       }
       const nextNights = diffNights(nextCheckIn, nextCheckOut);
+      const nextAdults = parsed.adults ?? current.adults;
+      const nextChildren = parsed.children ?? current.children;
+      const nextInfants = parsed.infants ?? current.infants;
 
-      const datesChanged =
-        parsed.checkInDate !== undefined || parsed.checkOutDate !== undefined;
-      const unitsChanged = parsed.roomUnitAssignments !== undefined;
+      const currentAllocs = current.allocations ?? [];
+      const unitReplacements = new Map<string, string>();
+      let targetUnitById = new Map<string, { id: string; categoryId: string }>();
 
       if (datesChanged || unitsChanged) {
-        const currentAllocs = current.allocations ?? [];
-        const unitReplacements = new Map<string, string>();
-
         if (parsed.roomUnitAssignments) {
           const allTargetUnitIds = parsed.roomUnitAssignments.map(
             (a) => a.roomUnitId,
@@ -1850,9 +1891,9 @@ export class BookingsService {
           where: { id: { in: targetUnitIds }, isActive: true },
           select: { id: true, categoryId: true },
         });
-        const unitById = new Map(targetUnits.map((u) => [u.id, u]));
+        targetUnitById = new Map(targetUnits.map((u) => [u.id, u]));
         for (const uid of targetUnitIds) {
-          if (!unitById.has(uid)) {
+          if (!targetUnitById.has(uid)) {
             throw new BadRequestException(
               `Room unit not found or inactive: ${uid}`,
             );
@@ -1886,16 +1927,160 @@ export class BookingsService {
             );
           }
         }
+      }
 
-        for (const alloc of currentAllocs) {
-          const targetUnitId = unitReplacements.get(alloc.id);
-          if (targetUnitId && targetUnitId !== alloc.roomUnitId) {
-            const targetUnit = unitById.get(targetUnitId)!;
-            await tx.bookingRoomAllocation.update({
-              where: { id: alloc.id },
+      const finalAllocations = currentAllocs.map((alloc) => {
+        const targetUnitId = unitReplacements.get(alloc.id) ?? alloc.roomUnitId;
+        const targetCategoryId =
+          targetUnitById.get(targetUnitId)?.categoryId ?? alloc.roomCategoryId;
+        return {
+          alloc,
+          targetUnitId,
+          targetCategoryId,
+        };
+      });
+
+      const categoriesChanged = finalAllocations.some(
+        (item) => item.targetCategoryId !== item.alloc.roomCategoryId,
+      );
+
+      let recomputedQuote: BookingQuote | null = null;
+      if (
+        (datesChanged || guestsChanged || categoriesChanged) &&
+        finalAllocations.length > 0
+      ) {
+        const roomsByCategory = new Map<string, number>();
+        for (const item of finalAllocations) {
+          roomsByCategory.set(
+            item.targetCategoryId,
+            (roomsByCategory.get(item.targetCategoryId) ?? 0) + 1,
+          );
+        }
+
+        const sumAllocAdults = finalAllocations.reduce(
+          (sum, item) => sum + item.alloc.assignedAdults,
+          0,
+        );
+        const sumAllocChildren = finalAllocations.reduce(
+          (sum, item) => sum + item.alloc.assignedChildren,
+          0,
+        );
+        const sumAllocInfants = finalAllocations.reduce(
+          (sum, item) => sum + item.alloc.assignedInfants,
+          0,
+        );
+        const canPreserveExplicitAllocGuests =
+          !guestsChanged &&
+          !categoriesChanged &&
+          sumAllocAdults === nextAdults &&
+          sumAllocChildren === nextChildren &&
+          sumAllocInfants === nextInfants;
+
+        recomputedQuote = await this.pricing.calculateQuote(
+          {
+            checkInDate: nextCheckIn,
+            checkOutDate: nextCheckOut,
+            countryCode: current.countryCode,
+            adults: nextAdults,
+            children: nextChildren,
+            infants: nextInfants,
+            rooms: Array.from(roomsByCategory.entries()).map(
+              ([roomCategoryId, quantity]) => ({
+                roomCategoryId,
+                quantity,
+              }),
+            ),
+            ...(canPreserveExplicitAllocGuests
+              ? {
+                  roomAllocations: finalAllocations.map((item) => ({
+                    roomCategoryId: item.targetCategoryId,
+                    assignedAdults: item.alloc.assignedAdults,
+                    assignedChildren: item.alloc.assignedChildren,
+                    assignedInfants: item.alloc.assignedInfants,
+                  })),
+                }
+              : {}),
+            ...(current.mealPlanId ? { mealPlanId: current.mealPlanId } : {}),
+            ...(current.promoCode?.code
+              ? { promoCode: current.promoCode.code }
+              : {}),
+            extras: (current.extras ?? []).map((ex) => ({
+              extraServiceId: ex.extraServiceId,
+              quantity: ex.quantity,
+              isReturnTrip: ex.isReturnTrip,
+              ...(ex.scheduledDate
+                ? { scheduledDate: toIsoDateString(ex.scheduledDate) }
+                : {}),
+              ...(ex.notes ? { notes: ex.notes } : {}),
+            })),
+          },
+          {
+            now,
+            skipSameDayCutoff: true,
+            includeUnpublished: true,
+            skipPromoLimits: true,
+          },
+        );
+      }
+
+      if (recomputedQuote) {
+        const quotedByCategory = new Map<string, QuotedRoomLine[]>();
+        for (const quotedRoom of recomputedQuote.rooms) {
+          const list = quotedByCategory.get(quotedRoom.roomCategoryId) ?? [];
+          list.push(quotedRoom);
+          quotedByCategory.set(quotedRoom.roomCategoryId, list);
+        }
+
+        for (const item of finalAllocations) {
+          const quotedRoom = quotedByCategory.get(item.targetCategoryId)?.shift();
+          await tx.bookingRoomAllocation.update({
+            where: { id: item.alloc.id },
+            data: {
+              ...(item.targetUnitId !== item.alloc.roomUnitId
+                ? { roomUnitId: item.targetUnitId }
+                : {}),
+              ...(item.targetCategoryId !== item.alloc.roomCategoryId
+                ? { roomCategoryId: item.targetCategoryId }
+                : {}),
+              ...(quotedRoom
+                ? {
+                    assignedAdults: quotedRoom.assignedAdults,
+                    assignedChildren: quotedRoom.assignedChildren,
+                    assignedInfants: quotedRoom.assignedInfants,
+                    nightlyBreakdownJson:
+                      quotedRoom.nightlyBreakdown as unknown as Prisma.InputJsonValue,
+                    lineTotal: quotedRoom.lineTotal,
+                  }
+                : {}),
+            },
+          });
+        }
+
+        const currentExtras = current.extras ?? [];
+        if (
+          currentExtras.length > 0 &&
+          currentExtras.length === recomputedQuote.extras.length &&
+          typeof tx.bookingExtra?.update === 'function'
+        ) {
+          for (let i = 0; i < currentExtras.length; i += 1) {
+            const quotedExtra = recomputedQuote.extras[i];
+            await tx.bookingExtra.update({
+              where: { id: currentExtras[i].id },
               data: {
-                roomUnitId: targetUnitId,
-                roomCategoryId: targetUnit.categoryId,
+                unitPriceSnapshot: quotedExtra.unitPrice,
+                lineTotal: quotedExtra.lineTotal,
+              },
+            });
+          }
+        }
+      } else if (unitsChanged) {
+        for (const item of finalAllocations) {
+          if (item.targetUnitId !== item.alloc.roomUnitId) {
+            await tx.bookingRoomAllocation.update({
+              where: { id: item.alloc.id },
+              data: {
+                roomUnitId: item.targetUnitId,
+                roomCategoryId: item.targetCategoryId,
               },
             });
           }
@@ -1911,6 +2096,18 @@ export class BookingsService {
       if (parsed.adults !== undefined) updateData.adults = parsed.adults;
       if (parsed.children !== undefined) updateData.children = parsed.children;
       if (parsed.infants !== undefined) updateData.infants = parsed.infants;
+      if (recomputedQuote) {
+        updateData.subtotalRooms = recomputedQuote.subtotalRooms;
+        updateData.subtotalExtraGuests = recomputedQuote.subtotalExtraGuests;
+        updateData.subtotalMeals = recomputedQuote.subtotalMeals;
+        updateData.subtotalExtras = recomputedQuote.subtotalExtras;
+        updateData.discountAmount = recomputedQuote.discountAmount;
+        updateData.serviceChargeAmount = recomputedQuote.serviceChargeAmount;
+        updateData.totalAmount = recomputedQuote.totalAmount;
+        updateData.exchangeRateUsed = recomputedQuote.exchangeRateUsed;
+        updateData.priceBreakdownJson =
+          recomputedQuote as unknown as Prisma.InputJsonValue;
+      }
       if (parsed.status !== undefined) updateData.status = parsed.status;
       if (parsed.hasSyncConflict !== undefined) {
         updateData.hasSyncConflict = parsed.hasSyncConflict;
@@ -1956,6 +2153,7 @@ export class BookingsService {
         adults: serializedBefore.adults,
         children: serializedBefore.children,
         infants: serializedBefore.infants,
+        totalAmount: serializedBefore.totalAmount,
         allocations: serializedBefore.allocations.map((a) => ({
           id: a.id,
           roomUnitId: a.roomUnitId,
@@ -1971,6 +2169,7 @@ export class BookingsService {
         adults: serializedAfter.adults,
         children: serializedAfter.children,
         infants: serializedAfter.infants,
+        totalAmount: serializedAfter.totalAmount,
         allocations: serializedAfter.allocations.map((a) => ({
           id: a.id,
           roomUnitId: a.roomUnitId,

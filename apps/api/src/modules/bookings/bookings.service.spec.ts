@@ -531,7 +531,7 @@ describe('BookingsService', () => {
       'APPROVED',
       expect.objectContaining({ bookingRef: 'GH-2026-A7K9' }),
     );
-    const decodedWa = decodeURIComponent(res.whatsappConfirmUrl);
+    const decodedWa = decodeURIComponent(res.whatsappConfirmUrl ?? '');
     expect(decodedWa).toContain('GH-2026-A7K9');
     expect(decodedWa).toContain('2026-12-20-2026-12-22');
     expect(decodedWa).toContain('USD 260.00');
@@ -607,7 +607,7 @@ describe('BookingsService', () => {
         declineReason: 'No rooms available',
       }),
     );
-    expect(decodeURIComponent(res.whatsappDeclineUrl)).toContain(
+    expect(decodeURIComponent(res.whatsappDeclineUrl ?? '')).toContain(
       'decline:GH-2026-A7K9',
     );
   });
@@ -732,6 +732,230 @@ describe('BookingsService', () => {
     expect(
       Reflect.getMetadata('THROTTLER:TTLdefault', BookingsController.prototype.create),
     ).toBe(3_600_000);
+  });
+
+  it('Round 1 #1: overdue PENDING approval locks units, rejects with 409 if unit is taken, and does not double-increment promo when approved', async () => {
+    const overduePending = makeDbBooking({
+      status: 'PENDING',
+      holdExpiresAt: new Date(Date.now() - 60_000),
+      promoCodeId: 'promo-1',
+    });
+    prisma.booking.findUnique.mockResolvedValueOnce(overduePending);
+    tx.booking.findUnique.mockResolvedValueOnce(overduePending);
+    availabilityService.findContinuouslyFreeUnits.mockResolvedValueOnce([]);
+
+    await expect(
+      service.approveBooking('booking-1', 'admin-1'),
+    ).rejects.toThrow(ConflictException);
+
+    // When a sibling unit is free, overdue PENDING reassigns & confirms WITHOUT re-incrementing promo
+    prisma.booking.findUnique.mockResolvedValueOnce(overduePending);
+    tx.booking.findUnique.mockResolvedValueOnce(overduePending);
+    availabilityService.findContinuouslyFreeUnits.mockResolvedValueOnce([
+      {
+        id: 'unit-2',
+        categoryId: 'cat-suite',
+        unitCode: 'GDFS-102',
+        displayName: 'Grand Deluxe Family Suite #2',
+        floorLabel: 'Upper Ridge Wing',
+        minAdjacentGapDays: 0,
+      },
+    ]);
+    tx.booking.update.mockResolvedValueOnce(
+      makeDbBooking({ status: 'CONFIRMED', holdExpiresAt: null, promoCodeId: 'promo-1' }),
+    );
+
+    const approved = await service.approveBooking('booking-1', 'admin-1');
+    expect(approved.booking.status).toBe('CONFIRMED');
+    expect(tx.bookingRoomAllocation.update).toHaveBeenCalledWith({
+      where: { id: 'alloc-1' },
+      data: { roomUnitId: 'unit-2' },
+    });
+    expect(tx.promoCode.update).not.toHaveBeenCalled();
+  });
+
+  it('Round 1 #2: approveBooking, declineBooking, cancelBooking, and updateAdminBooking acquire SELECT ... FOR UPDATE on Booking row', async () => {
+    const rawSqlCalls = (): string[] =>
+      tx.$queryRaw.mock.calls.map((call: [TemplateStringsArray, ...unknown[]]) =>
+        call[0].join(' '),
+      );
+
+    // approveBooking
+    const pending1 = makeDbBooking({ status: 'PENDING' });
+    prisma.booking.findUnique.mockResolvedValueOnce(pending1);
+    tx.booking.findUnique.mockResolvedValueOnce(pending1);
+    tx.booking.update.mockResolvedValueOnce(makeDbBooking({ status: 'CONFIRMED', holdExpiresAt: null }));
+    await service.approveBooking('booking-1', 'admin-1');
+    expect(rawSqlCalls().some((sql) => /SELECT id FROM "Booking".*FOR UPDATE/i.test(sql))).toBe(true);
+
+    // declineBooking
+    tx.$queryRaw.mockClear();
+    prisma.booking.findUnique.mockResolvedValueOnce(pending1);
+    tx.booking.findUnique.mockResolvedValueOnce(pending1);
+    tx.booking.update.mockResolvedValueOnce(makeDbBooking({ status: 'DECLINED', holdExpiresAt: null }));
+    await service.declineBooking('booking-1', {}, 'admin-1');
+    expect(rawSqlCalls().some((sql) => /SELECT id FROM "Booking".*FOR UPDATE/i.test(sql))).toBe(true);
+
+    // cancelBooking
+    tx.$queryRaw.mockClear();
+    const confirmed = makeDbBooking({ status: 'CONFIRMED' });
+    prisma.booking.findUnique.mockResolvedValueOnce(confirmed);
+    tx.booking.findUnique.mockResolvedValueOnce(confirmed);
+    tx.booking.update.mockResolvedValueOnce(makeDbBooking({ status: 'CANCELLED' }));
+    await service.cancelBooking('booking-1', {}, 'admin-1');
+    expect(rawSqlCalls().some((sql) => /SELECT id FROM "Booking".*FOR UPDATE/i.test(sql))).toBe(true);
+
+    // updateAdminBooking
+    tx.$queryRaw.mockClear();
+    prisma.booking.findUnique.mockResolvedValueOnce(confirmed);
+    tx.booking.findUnique.mockResolvedValueOnce(confirmed);
+    tx.booking.update.mockResolvedValueOnce(confirmed);
+    await service.updateAdminBooking('booking-1', { adminInternalNotes: 'Updated note' }, 'admin-1');
+    expect(rawSqlCalls().some((sql) => /SELECT id FROM "Booking".*FOR UPDATE/i.test(sql))).toBe(true);
+  });
+
+  it('Round 1 #3: updateAdminBooking rejects date/unit edit on CANCELLED booking (400) and recalculates pricing on date/guest/category change', async () => {
+    const cancelled = makeDbBooking({ status: 'CANCELLED' });
+    prisma.booking.findUnique.mockResolvedValueOnce(cancelled);
+    tx.booking.findUnique.mockResolvedValueOnce(cancelled);
+
+    await expect(
+      service.updateAdminBooking(
+        'booking-1',
+        { checkInDate: '2026-12-25', checkOutDate: '2026-12-27' },
+        'admin-1',
+      ),
+    ).rejects.toThrow(BadRequestException);
+
+    // Active CONFIRMED booking date/guest change triggers authoritative PricingService recalculation
+    const confirmed = makeDbBooking({ status: 'CONFIRMED' });
+    const recalculatedQuote = makeQuote({
+      checkInDate: '2026-12-20',
+      checkOutDate: '2026-12-23',
+      nights: 3,
+      adults: 3,
+      subtotalRooms: 390,
+      subtotalExtraGuests: 75,
+      totalAmount: 465,
+      rooms: [
+        {
+          ...makeQuote().rooms[0],
+          assignedAdults: 3,
+          roomSubtotal: 390,
+          extraGuestsSubtotal: 75,
+          lineTotal: 465,
+        },
+      ],
+    });
+    prisma.booking.findUnique.mockResolvedValueOnce(confirmed);
+    tx.booking.findUnique.mockResolvedValueOnce(confirmed);
+    pricingService.calculateQuote.mockResolvedValueOnce(recalculatedQuote);
+    tx.booking.update.mockResolvedValueOnce(
+      makeDbBooking({
+        status: 'CONFIRMED',
+        nights: 3,
+        adults: 3,
+        totalAmount: '465.00',
+        priceBreakdownJson: recalculatedQuote,
+      }),
+    );
+
+    const updated = await service.updateAdminBooking(
+      'booking-1',
+      { checkOutDate: '2026-12-23', adults: 3 },
+      'admin-1',
+    );
+
+    expect(pricingService.calculateQuote).toHaveBeenCalledWith(
+      expect.objectContaining({
+        checkInDate: '2026-12-20',
+        checkOutDate: '2026-12-23',
+        adults: 3,
+      }),
+      expect.objectContaining({
+        skipSameDayCutoff: true,
+        includeUnpublished: true,
+      }),
+    );
+    expect(tx.bookingRoomAllocation.update).toHaveBeenCalledWith({
+      where: { id: 'alloc-1' },
+      data: expect.objectContaining({
+        assignedAdults: 3,
+        lineTotal: 465,
+      }),
+    });
+    expect(tx.booking.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          subtotalRooms: 390,
+          subtotalExtraGuests: 75,
+          totalAmount: 465,
+          priceBreakdownJson: recalculatedQuote,
+        }),
+      }),
+    );
+    expect(updated.booking.totalAmount).toBe(465);
+  });
+
+  it('Round 1 #4: createManualBooking passes skipSameDayCutoff and includeUnpublished for afternoon same-day walk-ins', async () => {
+    const afternoonColombo = new Date('2026-12-16T08:30:00.000Z'); // 14:00 Asia/Colombo
+    tx.booking.create.mockResolvedValueOnce(
+      makeDbBooking({
+        source: 'MANUAL_ADMIN',
+        status: 'CONFIRMED',
+        checkInDate: new Date('2026-12-16T00:00:00.000Z'),
+        checkOutDate: new Date('2026-12-18T00:00:00.000Z'),
+        holdExpiresAt: null,
+      }),
+    );
+
+    const res = await service.createManualBooking(
+      makeBookingPayload({
+        checkInDate: '2026-12-16',
+        checkOutDate: '2026-12-18',
+      }),
+      'admin-1',
+      '10.0.0.1',
+      { now: afternoonColombo },
+    );
+
+    expect(res.booking.status).toBe('CONFIRMED');
+    expect(pricingService.calculateQuote).toHaveBeenCalledWith(
+      expect.objectContaining({ checkInDate: '2026-12-16' }),
+      expect.objectContaining({
+        now: afternoonColombo,
+        skipSameDayCutoff: true,
+        includeUnpublished: true,
+      }),
+    );
+  });
+
+  it('Round 1 #5: approveBooking returns whatsappConfirmUrl: null instead of 500 when WhatsApp number has no digits', async () => {
+    const pending = makeDbBooking({
+      status: 'PENDING',
+      guest: {
+        id: 'guest-1',
+        fullName: 'Walk-in Guest',
+        email: 'walkin@example.com',
+        countryCode: 'LK',
+        whatsappNumber: 'N/A',
+      },
+    });
+    const confirmed = makeDbBooking({
+      status: 'CONFIRMED',
+      holdExpiresAt: null,
+      guest: pending.guest,
+    });
+    prisma.booking.findUnique.mockResolvedValueOnce(pending);
+    tx.booking.findUnique.mockResolvedValueOnce(pending);
+    tx.booking.update.mockResolvedValueOnce(confirmed);
+    notificationsService.buildBookingWhatsAppLink.mockRejectedValueOnce(
+      new Error('WhatsApp phone number must contain at least one digit'),
+    );
+
+    const res = await service.approveBooking('booking-1', 'admin-1');
+    expect(res.booking.status).toBe('CONFIRMED');
+    expect(res.whatsappConfirmUrl).toBeNull();
   });
 
   it('accepts valid Turnstile verification and proceeds to create booking', async () => {

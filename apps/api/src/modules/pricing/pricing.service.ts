@@ -179,6 +179,7 @@ export class PricingService {
     parsed: QuoteRequest,
     categoryById: Map<string, CategoryRecord>,
     pricingTier: PricingTier,
+    includeUnpublished = false,
   ): RoomSlot[] {
     const createSlot = (cat: CategoryRecord): RoomSlot => ({
       roomCategoryId: cat.id,
@@ -208,7 +209,7 @@ export class PricingService {
     const requestedCounts = new Map<string, number>();
     for (const sel of parsed.rooms) {
       const cat = categoryById.get(sel.roomCategoryId);
-      if (!cat || cat.isPublished === false) {
+      if (!cat || (!includeUnpublished && cat.isPublished === false)) {
         throw new BadRequestException(
           `Room category not found or unavailable: ${sel.roomCategoryId}`,
         );
@@ -225,6 +226,7 @@ export class PricingService {
         categoryById,
         requestedCounts,
         createSlot,
+        includeUnpublished,
       );
     }
 
@@ -313,6 +315,7 @@ export class PricingService {
     categoryById: Map<string, CategoryRecord>,
     requestedCounts: Map<string, number>,
     createSlot: (cat: CategoryRecord) => RoomSlot,
+    includeUnpublished = false,
   ): RoomSlot[] {
     const allocations = parsed.roomAllocations ?? [];
     const expectedTotalRooms = Array.from(requestedCounts.values()).reduce(
@@ -333,7 +336,7 @@ export class PricingService {
     const slots: RoomSlot[] = [];
     for (const alloc of allocations) {
       const cat = categoryById.get(alloc.roomCategoryId);
-      if (!cat || cat.isPublished === false) {
+      if (!cat || (!includeUnpublished && cat.isPublished === false)) {
         throw new BadRequestException(
           `Room category not found or unavailable: ${alloc.roomCategoryId}`,
         );
@@ -708,6 +711,7 @@ export class PricingService {
     discountableSubtotal: number,
     displayCurrency: DisplayCurrency,
     exchangeRateUsed: number,
+    skipPromoLimits = false,
   ): Promise<QuotedPromoSummary | null> {
     const trimmed = rawCode?.trim();
     if (!trimmed) {
@@ -724,37 +728,43 @@ export class PricingService {
             where: { code: normalized },
           });
 
-    if (!promo || !promo.isActive) {
+    if (!promo) {
       throw new BadRequestException(INVALID_PROMO_MESSAGE);
     }
 
-    const validFrom = toIsoDateString(promo.validFrom);
-    const validTo = toIsoDateString(promo.validTo);
-    if (todayDate < validFrom || todayDate > validTo) {
-      throw new BadRequestException(INVALID_PROMO_MESSAGE);
-    }
+    if (!skipPromoLimits) {
+      if (!promo.isActive) {
+        throw new BadRequestException(INVALID_PROMO_MESSAGE);
+      }
 
-    if (
-      promo.applicableTier !== 'BOTH' &&
-      promo.applicableTier !== pricingTier
-    ) {
-      throw new BadRequestException(INVALID_PROMO_MESSAGE);
-    }
+      const validFrom = toIsoDateString(promo.validFrom);
+      const validTo = toIsoDateString(promo.validTo);
+      if (todayDate < validFrom || todayDate > validTo) {
+        throw new BadRequestException(INVALID_PROMO_MESSAGE);
+      }
 
-    if (
-      promo.minNights !== null &&
-      promo.minNights !== undefined &&
-      nights < promo.minNights
-    ) {
-      throw new BadRequestException(INVALID_PROMO_MESSAGE);
-    }
+      if (
+        promo.applicableTier !== 'BOTH' &&
+        promo.applicableTier !== pricingTier
+      ) {
+        throw new BadRequestException(INVALID_PROMO_MESSAGE);
+      }
 
-    if (
-      promo.maxUses !== null &&
-      promo.maxUses !== undefined &&
-      promo.usedCount >= promo.maxUses
-    ) {
-      throw new BadRequestException(INVALID_PROMO_MESSAGE);
+      if (
+        promo.minNights !== null &&
+        promo.minNights !== undefined &&
+        nights < promo.minNights
+      ) {
+        throw new BadRequestException(INVALID_PROMO_MESSAGE);
+      }
+
+      if (
+        promo.maxUses !== null &&
+        promo.maxUses !== undefined &&
+        promo.usedCount >= promo.maxUses
+      ) {
+        throw new BadRequestException(INVALID_PROMO_MESSAGE);
+      }
     }
 
     const value = Number(promo.discountValue);
@@ -789,7 +799,12 @@ export class PricingService {
 
   async calculateQuote(
     input: QuoteRequest | unknown,
-    options?: { now?: Date },
+    options?: {
+      now?: Date;
+      skipSameDayCutoff?: boolean;
+      includeUnpublished?: boolean;
+      skipPromoLimits?: boolean;
+    },
   ): Promise<BookingQuote> {
     const parsed = parseOrThrow(QuoteRequestSchema, input);
     const nights = diffNights(parsed.checkInDate, parsed.checkOutDate);
@@ -810,6 +825,7 @@ export class PricingService {
 
     const today = getTodayInTimezone(setting.timezone, now);
     if (
+      !options?.skipSameDayCutoff &&
       !isSameDayBookable(
         parsed.checkInDate,
         setting.sameDayCutoffHour,
@@ -854,7 +870,10 @@ export class PricingService {
     const [categories, rawOverrides, selectedMealPlan, extraServices] =
       await Promise.all([
         this.prisma.roomCategory.findMany({
-          where: { id: { in: uniqueCategoryIds }, isPublished: true },
+          where: {
+            id: { in: uniqueCategoryIds },
+            ...(options?.includeUnpublished ? {} : { isPublished: true }),
+          },
           include: {
             intlDefaultMealPlan: true,
             localDefaultMealPlan: true,
@@ -881,7 +900,12 @@ export class PricingService {
     const categoryById = new Map<string, CategoryRecord>(
       categories.map((c) => [c.id, c as unknown as CategoryRecord]),
     );
-    const roomSlots = this.buildRoomSlots(parsed, categoryById, pricingTier);
+    const roomSlots = this.buildRoomSlots(
+      parsed,
+      categoryById,
+      pricingTier,
+      Boolean(options?.includeUnpublished),
+    );
 
     const activeOverrides: RateOverrideCandidate[] = rawOverrides
       .filter((ov) => ov.isActive !== false && ov.tier === pricingTier)
@@ -933,6 +957,7 @@ export class PricingService {
       discountableSubtotal,
       displayCurrency,
       exchangeRateUsed,
+      Boolean(options?.skipPromoLimits),
     );
     const discountAmount = promo?.discountAmount ?? 0;
 
