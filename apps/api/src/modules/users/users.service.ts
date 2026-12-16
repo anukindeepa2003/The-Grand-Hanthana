@@ -5,7 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type { UserRole } from '@prisma/client';
+import { Prisma, type UserRole } from '@prisma/client';
 import * as argon2 from 'argon2';
 import { AuditLogService } from '../../common/audit/audit-log.service';
 import { PrismaService } from '../../common/prisma/prisma.service';
@@ -79,16 +79,27 @@ export class UsersService {
       type: argon2.argon2id,
     });
 
-    const created = await this.prisma.user.create({
-      data: {
-        email,
-        passwordHash,
-        name: input.name.trim(),
-        role: input.role,
-        isActive: true,
-      },
-      select: SAFE_USER_SELECT,
-    });
+    let created: SafeUser;
+    try {
+      created = await this.prisma.user.create({
+        data: {
+          email,
+          passwordHash,
+          name: input.name.trim(),
+          role: input.role,
+          isActive: true,
+        },
+        select: SAFE_USER_SELECT,
+      });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new ConflictException('A user with this email already exists');
+      }
+      throw error;
+    }
 
     await this.auditLog.record({
       userId: actorId,
@@ -108,35 +119,6 @@ export class UsersService {
     actorId: string,
     ipAddress?: string,
   ): Promise<SafeUser> {
-    const existing = await this.prisma.user.findUnique({
-      where: { id },
-      select: SAFE_USER_SELECT,
-    });
-
-    if (!existing) {
-      throw new NotFoundException('User not found');
-    }
-
-    const demotingOrDeactivating =
-      (input.role !== undefined && input.role !== 'SUPER_ADMIN') ||
-      input.isActive === false;
-
-    if (
-      existing.role === 'SUPER_ADMIN' &&
-      existing.isActive &&
-      demotingOrDeactivating
-    ) {
-      const activeSuperAdminCount = await this.prisma.user.count({
-        where: { role: 'SUPER_ADMIN', isActive: true },
-      });
-
-      if (activeSuperAdminCount <= 1) {
-        throw new BadRequestException(
-          'Cannot demote or deactivate the last active SUPER_ADMIN',
-        );
-      }
-    }
-
     const data: {
       name?: string;
       role?: UserRole;
@@ -159,18 +141,54 @@ export class UsersService {
       });
     }
 
-    const updated = await this.prisma.user.update({
-      where: { id },
-      data,
-      select: SAFE_USER_SELECT,
-    });
+    const demotingOrDeactivating =
+      (input.role !== undefined && input.role !== 'SUPER_ADMIN') ||
+      input.isActive === false;
 
-    if (input.isActive === false || input.password !== undefined) {
-      await this.prisma.refreshToken.updateMany({
-        where: { userId: id, revokedAt: null },
-        data: { revokedAt: new Date() },
-      });
-    }
+    const { existing, updated } = await this.prisma.$transaction(
+      async (tx) => {
+        const current = await tx.user.findUnique({
+          where: { id },
+          select: SAFE_USER_SELECT,
+        });
+
+        if (!current) {
+          throw new NotFoundException('User not found');
+        }
+
+        if (
+          current.role === 'SUPER_ADMIN' &&
+          current.isActive &&
+          demotingOrDeactivating
+        ) {
+          const activeSuperAdminCount = await tx.user.count({
+            where: { role: 'SUPER_ADMIN', isActive: true },
+          });
+
+          if (activeSuperAdminCount <= 1) {
+            throw new BadRequestException(
+              'Cannot demote or deactivate the last active SUPER_ADMIN',
+            );
+          }
+        }
+
+        const next = await tx.user.update({
+          where: { id },
+          data,
+          select: SAFE_USER_SELECT,
+        });
+
+        if (input.isActive === false || input.password !== undefined) {
+          await tx.refreshToken.updateMany({
+            where: { userId: id, revokedAt: null },
+            data: { revokedAt: new Date() },
+          });
+        }
+
+        return { existing: current, updated: next };
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
 
     await this.auditLog.record({
       userId: actorId,
@@ -194,30 +212,37 @@ export class UsersService {
       throw new BadRequestException('Cannot delete your own account');
     }
 
-    const existing = await this.prisma.user.findUnique({
-      where: { id },
-      select: SAFE_USER_SELECT,
-    });
+    const existing = await this.prisma.$transaction(
+      async (tx) => {
+        const target = await tx.user.findUnique({
+          where: { id },
+          select: SAFE_USER_SELECT,
+        });
 
-    if (!existing) {
-      throw new NotFoundException('User not found');
-    }
+        if (!target) {
+          throw new NotFoundException('User not found');
+        }
 
-    if (existing.role === 'SUPER_ADMIN' && existing.isActive) {
-      const activeSuperAdminCount = await this.prisma.user.count({
-        where: { role: 'SUPER_ADMIN', isActive: true },
-      });
+        if (target.role === 'SUPER_ADMIN' && target.isActive) {
+          const activeSuperAdminCount = await tx.user.count({
+            where: { role: 'SUPER_ADMIN', isActive: true },
+          });
 
-      if (activeSuperAdminCount <= 1) {
-        throw new BadRequestException(
-          'Cannot delete the last active SUPER_ADMIN',
-        );
-      }
-    }
+          if (activeSuperAdminCount <= 1) {
+            throw new BadRequestException(
+              'Cannot delete the last active SUPER_ADMIN',
+            );
+          }
+        }
 
-    await this.prisma.user.delete({
-      where: { id },
-    });
+        await tx.user.delete({
+          where: { id },
+        });
+
+        return target;
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
 
     await this.auditLog.record({
       userId: actorId,

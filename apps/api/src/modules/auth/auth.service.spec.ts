@@ -262,6 +262,62 @@ describe('AuthService', () => {
     expect(prisma.refreshToken.create).not.toHaveBeenCalled();
   });
 
+  it('resolves transaction cleanly and revokes all active tokens outside transaction on concurrent refresh race (count === 0)', async () => {
+    const concurrentToken = await jwtService.signAsync(
+      {
+        sub: 'user-1',
+        email: 'admin@grandhanthana.com',
+        name: 'Admin',
+        role: 'SUPER_ADMIN',
+        type: 'refresh',
+        jti: 'race-jti',
+      },
+      { secret: REFRESH_SECRET, expiresIn: '7d' },
+    );
+
+    prisma.refreshToken.findUnique.mockResolvedValue({
+      id: 'rt-race',
+      userId: 'user-1',
+      tokenHash: sha256(concurrentToken),
+      userAgent: 'Safari-iOS',
+      expiresAt: new Date(Date.now() + 60_000),
+      revokedAt: null,
+      user: {
+        id: 'user-1',
+        email: 'admin@grandhanthana.com',
+        name: 'Admin',
+        role: 'SUPER_ADMIN',
+        isActive: true,
+      },
+    });
+
+    const txClient = {
+      refreshToken: {
+        updateMany: vi.fn().mockResolvedValue({ count: 0 }),
+        create: vi.fn(),
+      },
+    };
+    let txResolvedValue: unknown;
+    prisma.$transaction.mockImplementation(
+      async (callback: (tx: typeof txClient) => Promise<unknown>) => {
+        txResolvedValue = await callback(txClient);
+        return txResolvedValue;
+      },
+    );
+
+    await expect(authService.refresh(concurrentToken)).rejects.toThrow(
+      UnauthorizedException,
+    );
+
+    expect(txResolvedValue).toBe(false);
+    expect(txClient.refreshToken.updateMany).toHaveBeenCalledTimes(1);
+    expect(txClient.refreshToken.create).not.toHaveBeenCalled();
+    expect(prisma.refreshToken.updateMany).toHaveBeenCalledWith({
+      where: { userId: 'user-1', revokedAt: null },
+      data: { revokedAt: expect.any(Date) },
+    });
+  });
+
   it('revokes the current refresh token on logout when present', async () => {
     const token = 'some-raw-refresh-token';
     await authService.logout(token);

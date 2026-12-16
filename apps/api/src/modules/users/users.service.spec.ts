@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import * as argon2 from 'argon2';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AuditLogService } from '../../common/audit/audit-log.service';
@@ -18,6 +19,7 @@ describe('UsersService', () => {
     refreshToken: {
       updateMany: ReturnType<typeof vi.fn>;
     };
+    $transaction: ReturnType<typeof vi.fn>;
   };
   let auditLogService: { record: ReturnType<typeof vi.fn> };
   let usersService: UsersService;
@@ -35,6 +37,10 @@ describe('UsersService', () => {
       refreshToken: {
         updateMany: vi.fn().mockResolvedValue({ count: 0 }),
       },
+      $transaction: vi.fn(
+        async (callback: (tx: typeof prisma) => Promise<unknown>) =>
+          callback(prisma),
+      ),
     };
 
     auditLogService = {
@@ -94,7 +100,7 @@ describe('UsersService', () => {
     });
   });
 
-  it('throws ConflictException when creating a user with an existing email', async () => {
+  it('throws ConflictException when creating a user with an existing email or P2002 race', async () => {
     prisma.user.findUnique.mockResolvedValue({ id: 'existing-id' });
 
     await expect(
@@ -108,9 +114,29 @@ describe('UsersService', () => {
         'admin-1',
       ),
     ).rejects.toThrow(ConflictException);
+
+    prisma.user.findUnique.mockResolvedValue(null);
+    prisma.user.create.mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
+        code: 'P2002',
+        clientVersion: '6.19.3',
+      }),
+    );
+
+    await expect(
+      usersService.create(
+        {
+          email: 'race@grandhanthana.com',
+          password: 'Password!2026',
+          name: 'Race User',
+          role: 'STAFF',
+        },
+        'admin-1',
+      ),
+    ).rejects.toThrow(ConflictException);
   });
 
-  it('blocks demoting or deactivating the last active SUPER_ADMIN with BadRequestException', async () => {
+  it('blocks demoting or deactivating the last active SUPER_ADMIN inside a Serializable transaction', async () => {
     prisma.user.findUnique.mockResolvedValue({
       id: 'admin-1',
       email: 'admin@grandhanthana.com',
@@ -131,6 +157,9 @@ describe('UsersService', () => {
       usersService.update('admin-1', { isActive: false }, 'admin-1'),
     ).rejects.toThrow(BadRequestException);
 
+    expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
+      isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+    });
     expect(prisma.user.update).not.toHaveBeenCalled();
     expect(auditLogService.record).not.toHaveBeenCalled();
   });
@@ -174,7 +203,7 @@ describe('UsersService', () => {
     });
   });
 
-  it('blocks deleting self or the last active SUPER_ADMIN with BadRequestException', async () => {
+  it('blocks deleting self or the last active SUPER_ADMIN inside a Serializable transaction', async () => {
     await expect(usersService.remove('admin-1', 'admin-1')).rejects.toThrow(
       BadRequestException,
     );
@@ -195,10 +224,13 @@ describe('UsersService', () => {
       BadRequestException,
     );
 
+    expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
+      isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+    });
     expect(prisma.user.delete).not.toHaveBeenCalled();
   });
 
-  it('deletes an eligible user and writes USER_DELETED audit log', async () => {
+  it('deletes an eligible user inside a Serializable transaction and writes USER_DELETED audit log', async () => {
     const target = {
       id: 'staff-1',
       email: 'staff@grandhanthana.com',
@@ -215,6 +247,9 @@ describe('UsersService', () => {
 
     await usersService.remove('staff-1', 'admin-1', '10.0.0.3');
 
+    expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
+      isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+    });
     expect(prisma.user.delete).toHaveBeenCalledWith({
       where: { id: 'staff-1' },
     });

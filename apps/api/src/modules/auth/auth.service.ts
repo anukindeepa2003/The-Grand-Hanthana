@@ -243,18 +243,14 @@ export class AuthService {
       await this.issueTokenPair(authUser);
     const newTokenHash = hashToken(refreshToken);
 
-    await this.prisma.$transaction(async (tx) => {
+    const rotated = await this.prisma.$transaction(async (tx) => {
       const revoked = await tx.refreshToken.updateMany({
         where: { id: existing.id, revokedAt: null },
         data: { revokedAt: now },
       });
 
       if (revoked.count === 0) {
-        await tx.refreshToken.updateMany({
-          where: { userId: existing.userId, revokedAt: null },
-          data: { revokedAt: now },
-        });
-        throw new UnauthorizedException('Refresh token has been revoked');
+        return false;
       }
 
       await tx.refreshToken.create({
@@ -265,7 +261,17 @@ export class AuthService {
           expiresAt: refreshExpiresAt,
         },
       });
+
+      return true;
     });
+
+    if (!rotated) {
+      await this.prisma.refreshToken.updateMany({
+        where: { userId: existing.userId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+      throw new UnauthorizedException('Refresh token has been revoked');
+    }
 
     return {
       user: authUser,
