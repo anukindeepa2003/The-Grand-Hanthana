@@ -287,4 +287,46 @@ describe('ReportsService', () => {
     });
     expect(overview.occupancyPct30d).toBeGreaterThan(0);
   });
+
+  it('counts ICAL_IMPORT blocks linked to a CANCELLED promoted booking in otaBlockNights', async () => {
+    prisma.roomUnit.findMany.mockResolvedValueOnce([
+      { id: 'unit-1', unitCode: 'DLX-01', isActive: true, directBookingPaused: false },
+    ]);
+    prisma.booking.findMany.mockResolvedValueOnce([
+      {
+        id: 'bk-cancelled',
+        bookingRef: 'GH-2026-CANC',
+        status: 'CANCELLED',
+        source: 'BOOKING_COM',
+        checkInDate: new Date('2026-12-01T00:00:00.000Z'),
+        checkOutDate: new Date('2026-12-04T00:00:00.000Z'),
+        nights: 3,
+        displayCurrency: 'USD',
+        totalAmount: '300.00',
+        manualPriceOverrideAmount: null,
+        exchangeRateUsed: '320.00',
+        hasSyncConflict: false,
+        allocations: [{ id: 'a1', roomUnitId: 'unit-1' }],
+      },
+    ]);
+    prisma.roomBlock.findMany.mockResolvedValueOnce([
+      {
+        id: 'blk-ota-cancelled-promo',
+        roomUnitId: 'unit-1',
+        source: 'ICAL_IMPORT',
+        startDate: new Date('2026-12-01T00:00:00.000Z'),
+        endDate: new Date('2026-12-04T00:00:00.000Z'),
+        promotedBooking: { id: 'bk-cancelled', status: 'CANCELLED', holdExpiresAt: null },
+      },
+    ]);
+
+    const summary = await service.getSummary({
+      from: '2026-12-01',
+      to: '2026-12-11',
+    });
+
+    expect(summary.occupancy.otaBlockNights).toBe(3);
+    expect(summary.occupancy.occupiedNights).toBe(3);
+    expect(summary.occupancy.occupancyPct).toBe(30);
+  });
 });

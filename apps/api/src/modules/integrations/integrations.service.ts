@@ -417,8 +417,35 @@ export class IntegrationsService {
       parsed.apiSecret !== undefined ||
       parsed.propertyId !== undefined
     ) {
-      const { jsonString, maskedPreview } =
-        this.normalizeCredentialPayload(parsed);
+      let existingPayloadObj: Record<string, unknown> = {};
+      if (typeof parsed.payload !== 'string') {
+        try {
+          const decrypted = JSON.parse(
+            this.encryption.decrypt(existing.encryptedPayload),
+          ) as unknown;
+          if (
+            decrypted &&
+            typeof decrypted === 'object' &&
+            !Array.isArray(decrypted)
+          ) {
+            existingPayloadObj = decrypted as Record<string, unknown>;
+          }
+        } catch {
+          existingPayloadObj = {};
+        }
+      }
+
+      const mergedPayload =
+        typeof parsed.payload === 'string'
+          ? parsed.payload
+          : parsed.payload && typeof parsed.payload === 'object'
+            ? { ...existingPayloadObj, ...parsed.payload }
+            : existingPayloadObj;
+
+      const { jsonString, maskedPreview } = this.normalizeCredentialPayload({
+        ...parsed,
+        payload: mergedPayload,
+      });
       encryptedPayloadUpdate = {
         encryptedPayload: this.encryption.encrypt(jsonString),
         maskedPreview,

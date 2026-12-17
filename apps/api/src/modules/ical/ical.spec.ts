@@ -720,5 +720,141 @@ describe('IcalExportService & IcalSyncService', () => {
       resolveFirst([]);
       await firstRun;
     });
+
+    it('preserves historical RoomBlocks ending before yesterday when omitted from incoming feed while still deleting current/future disappeared UIDs', async () => {
+      // now = 2026-12-17 Asia/Colombo -> yesterdayIso = 2026-12-16
+      const now = new Date('2026-12-17T10:00:00.000Z');
+      mockPublicDns();
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue(
+          new Response('BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR', {
+            status: 200,
+          }),
+        ),
+      );
+
+      tx.roomBlock.findMany.mockResolvedValueOnce([
+        {
+          id: 'blk-historical',
+          roomUnitId: 'unit-1',
+          source: 'ICAL_IMPORT',
+          icalFeedId: 'import-feed-a',
+          externalUid: 'uid-historical',
+          channelName: 'BOOKING_COM',
+          summary: 'Past OTA Stay',
+          startDate: new Date('2026-12-10T00:00:00.000Z'),
+          endDate: new Date('2026-12-15T00:00:00.000Z'), // < 2026-12-16
+          promotedBooking: {
+            id: 'bk-hist-promoted',
+            bookingRef: 'GH-2026-HIST',
+            status: 'CONFIRMED',
+            checkInDate: new Date('2026-12-10T00:00:00.000Z'),
+            checkOutDate: new Date('2026-12-15T00:00:00.000Z'),
+          },
+        },
+        {
+          id: 'blk-future-cancelled',
+          roomUnitId: 'unit-1',
+          source: 'ICAL_IMPORT',
+          icalFeedId: 'import-feed-a',
+          externalUid: 'uid-future-gone',
+          channelName: 'BOOKING_COM',
+          summary: 'Future OTA Stay',
+          startDate: new Date('2026-12-20T00:00:00.000Z'),
+          endDate: new Date('2026-12-22T00:00:00.000Z'), // >= 2026-12-16
+          promotedBooking: null,
+        },
+      ]);
+
+      const result = await syncService.syncFeed('import-feed-a', 'MANUAL', { now });
+
+      expect(result.status).toBe('SUCCESS');
+      expect(result.blocksRemoved).toBe(1);
+      expect(tx.roomBlock.delete).toHaveBeenCalledTimes(1);
+      expect(tx.roomBlock.delete).toHaveBeenCalledWith({
+        where: { id: 'blk-future-cancelled' },
+      });
+      expect(tx.booking.update).not.toHaveBeenCalled();
+      expect(notifications.sendBookingEmail).not.toHaveBeenCalled();
+    });
+
+    it('runs overlap conflict detection when a date-modified RoomBlock has a CANCELLED promoted booking', async () => {
+      const now = new Date('2026-12-17T10:00:00.000Z');
+      mockPublicDns();
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue(
+          new Response(
+            [
+              'BEGIN:VCALENDAR',
+              'VERSION:2.0',
+              'BEGIN:VEVENT',
+              'UID:uid-expanded-cancelled-promo',
+              'DTSTART;VALUE=DATE:20261220',
+              'DTEND;VALUE=DATE:20261225',
+              'SUMMARY:Extended OTA Stay',
+              'END:VEVENT',
+              'END:VCALENDAR',
+            ].join('\r\n'),
+            { status: 200 },
+          ),
+        ),
+      );
+
+      tx.roomBlock.findMany.mockResolvedValueOnce([
+        {
+          id: 'blk-expanded',
+          roomUnitId: 'unit-1',
+          source: 'ICAL_IMPORT',
+          icalFeedId: 'import-feed-a',
+          externalUid: 'uid-expanded-cancelled-promo',
+          channelName: 'BOOKING_COM',
+          summary: 'Extended OTA Stay',
+          startDate: new Date('2026-12-20T00:00:00.000Z'),
+          endDate: new Date('2026-12-22T00:00:00.000Z'),
+          promotedBooking: {
+            id: 'bk-cancelled-promo',
+            bookingRef: 'GH-2026-CANC',
+            status: 'CANCELLED',
+            checkInDate: new Date('2026-12-20T00:00:00.000Z'),
+            checkOutDate: new Date('2026-12-22T00:00:00.000Z'),
+          },
+        },
+      ]);
+
+      tx.bookingRoomAllocation.findMany.mockResolvedValueOnce([
+        {
+          id: 'alloc-local-overlap',
+          bookingId: 'bk-local-overlap',
+          roomCategoryId: 'cat-deluxe',
+          roomUnitId: 'unit-1',
+          booking: {
+            id: 'bk-local-overlap',
+            bookingRef: 'GH-2026-OVLP',
+            status: 'CONFIRMED',
+            checkInDate: new Date('2026-12-23T00:00:00.000Z'),
+            checkOutDate: new Date('2026-12-25T00:00:00.000Z'),
+            holdExpiresAt: null,
+            linkedRoomBlockId: null,
+            allocations: [{ id: 'alloc-local-overlap', roomUnitId: 'unit-1' }],
+          },
+        },
+      ]);
+      availability.findContinuouslyFreeUnits.mockResolvedValueOnce([]);
+
+      const result = await syncService.syncFeed('import-feed-a', 'MANUAL', { now });
+
+      expect(result.status).toBe('SUCCESS');
+      expect(result.blocksUpdated).toBe(1);
+      expect(tx.booking.update).toHaveBeenCalledWith({
+        where: { id: 'bk-local-overlap' },
+        data: { hasSyncConflict: true },
+      });
+      expect(notifications.sendBookingEmail).toHaveBeenCalledWith(
+        'CONFLICT_ALERT',
+        expect.objectContaining({ bookingRef: 'GH-2026-OVLP' }),
+      );
+    });
   });
 });

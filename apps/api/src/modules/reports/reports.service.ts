@@ -315,20 +315,26 @@ export class ReportsService {
 
     let maintenanceBlockNights = 0;
     let otaBlockNights = 0;
+    const isForActiveUnit = (roomUnitId: string): boolean =>
+      activeUnitIds.size === 0 || activeUnitIds.has(roomUnitId);
 
     for (const block of roomBlocks) {
       const startIso = toIsoDateString(block.startDate);
       const endIso = toIsoDateString(block.endDate);
       const blockNights = overlapNights(startIso, endIso, parsed.from, parsed.to);
-      if (blockNights <= 0) {
+      if (blockNights <= 0 || !isForActiveUnit(block.roomUnitId)) {
         continue;
       }
 
       if (block.source === 'MANUAL_ADMIN') {
-        if (activeUnitIds.size === 0 || activeUnitIds.has(block.roomUnitId)) {
-          maintenanceBlockNights += blockNights;
-        }
-      } else if (block.source === 'ICAL_IMPORT' && !block.promotedBooking) {
+        maintenanceBlockNights += blockNights;
+      } else if (
+        block.source === 'ICAL_IMPORT' &&
+        (!block.promotedBooking ||
+          !['CONFIRMED', 'CHECKED_IN', 'CHECKED_OUT'].includes(
+            block.promotedBooking.status,
+          ))
+      ) {
         otaBlockNights += blockNights;
       }
     }

@@ -1,6 +1,16 @@
 import dns from 'node:dns';
+import http from 'node:http';
+import https from 'node:https';
 import net from 'node:net';
+import { Readable } from 'node:stream';
 import { BadRequestException } from '@nestjs/common';
+
+const NATIVE_FETCH = globalThis.fetch;
+
+interface ResolvedSafeTarget {
+  url: URL;
+  addresses: Array<{ address: string; family: number }>;
+}
 
 const ALLOWED_PROTOCOLS = new Set(['http:', 'https:']);
 const BLOCKED_HOST_SUFFIXES = [
@@ -190,7 +200,9 @@ export class SsrfValidator {
     return true;
   }
 
-  static async assertSafeUrl(rawUrl: string): Promise<URL> {
+  private static async resolveSafeTarget(
+    rawUrl: string,
+  ): Promise<ResolvedSafeTarget> {
     let parsed: URL;
     try {
       parsed = new URL(rawUrl.trim());
@@ -223,13 +235,17 @@ export class SsrfValidator {
     }
 
     const bareIp = host.split('%')[0] ?? host;
-    if (net.isIP(bareIp) !== 0) {
+    const ipVersion = net.isIP(bareIp);
+    if (ipVersion !== 0) {
       if (SsrfValidator.isPrivateIp(bareIp)) {
         throw new BadRequestException(
           `IP address "${bareIp}" is in a restricted network range`,
         );
       }
-      return parsed;
+      return {
+        url: parsed,
+        addresses: [{ address: bareIp, family: ipVersion }],
+      };
     }
 
     let records: Array<{ address: string; family: number }>;
@@ -251,7 +267,142 @@ export class SsrfValidator {
       }
     }
 
-    return parsed;
+    return { url: parsed, addresses: records };
+  }
+
+  static async assertSafeUrl(rawUrl: string): Promise<URL> {
+    const { url } = await SsrfValidator.resolveSafeTarget(rawUrl);
+    return url;
+  }
+
+  private static async performPinnedRequest(
+    target: ResolvedSafeTarget,
+    init: {
+      method: string;
+      headers?: Headers;
+      body?: RequestInit['body'];
+      signal: AbortSignal;
+    },
+  ): Promise<Response> {
+    const reqHeaders: Record<string, string> = {};
+    init.headers?.forEach((value, key) => {
+      reqHeaders[key] = value;
+    });
+
+    let bodyBuffer: Buffer | string | undefined;
+    if (init.body !== undefined && init.body !== null) {
+      if (typeof init.body === 'string') {
+        bodyBuffer = init.body;
+      } else if (init.body instanceof URLSearchParams) {
+        bodyBuffer = init.body.toString();
+      } else if (ArrayBuffer.isView(init.body)) {
+        bodyBuffer = Buffer.from(
+          init.body.buffer,
+          init.body.byteOffset,
+          init.body.byteLength,
+        );
+      } else if (init.body instanceof ArrayBuffer) {
+        bodyBuffer = Buffer.from(init.body);
+      } else {
+        bodyBuffer = Buffer.from(await new Response(init.body).arrayBuffer());
+      }
+    }
+
+    const pinnedLookup: net.LookupFunction = (_hostname, options, callback) => {
+      const validRecords = target.addresses.filter(
+        (record) => !SsrfValidator.isPrivateIp(record.address),
+      );
+      if (validRecords.length === 0) {
+        callback(
+          new BadRequestException(
+            `No safe IP addresses available for "${target.url.hostname}"`,
+          ),
+          '',
+          4,
+        );
+        return;
+      }
+
+      if (options.all) {
+        const filtered =
+          options.family === 4 || options.family === 6
+            ? validRecords.filter((r) => r.family === options.family)
+            : validRecords;
+        callback(null, filtered.length > 0 ? filtered : validRecords);
+        return;
+      }
+
+      const chosen =
+        options.family === 4 || options.family === 6
+          ? (validRecords.find((r) => r.family === options.family) ??
+            validRecords[0])
+          : validRecords[0];
+      callback(null, chosen.address, chosen.family);
+    };
+
+    const requestFn =
+      target.url.protocol === 'https:' ? https.request : http.request;
+
+    return new Promise<Response>((resolve, reject) => {
+      const req = requestFn(
+        target.url,
+        {
+          method: init.method,
+          headers: reqHeaders,
+          signal: init.signal,
+          lookup: pinnedLookup,
+        },
+        (res) => {
+          const resHeaders = new Headers();
+          if (Array.isArray(res.rawHeaders) && res.rawHeaders.length > 0) {
+            for (let i = 0; i < res.rawHeaders.length; i += 2) {
+              const name = res.rawHeaders[i];
+              const value = res.rawHeaders[i + 1];
+              if (name !== undefined && value !== undefined) {
+                resHeaders.append(name, value);
+              }
+            }
+          } else if (res.headers) {
+            for (const [k, v] of Object.entries(res.headers)) {
+              if (Array.isArray(v)) {
+                for (const item of v) resHeaders.append(k, item);
+              } else if (v !== undefined) {
+                resHeaders.set(k, v);
+              }
+            }
+          }
+
+          const status = res.statusCode ?? 200;
+          const isNullBodyStatus =
+            status === 204 ||
+            status === 205 ||
+            status === 304 ||
+            (status >= 100 && status < 200);
+          const hasBody = !isNullBodyStatus && init.method !== 'HEAD';
+          const webBody = hasBody
+            ? (Readable.toWeb(res) as unknown as NonNullable<RequestInit['body']>)
+            : null;
+          if (!hasBody) {
+            res.resume();
+          }
+
+          resolve(
+            new Response(webBody, {
+              status,
+              statusText: res.statusMessage ?? '',
+              headers: resHeaders,
+            }),
+          );
+        },
+      );
+
+      req.on('error', reject);
+      if (bodyBuffer !== undefined) {
+        req.end(bodyBuffer);
+      } else {
+        req.end();
+      }
+    });
   }
 
   static async safeFetch(
@@ -265,35 +416,67 @@ export class SsrfValidator {
       maxRedirects: _ignoredRedirects,
       redirect: _ignoredRedirect,
       signal: callerSignal,
+      headers: initialHeaders,
       ...restInit
     } = options;
 
     let currentUrl = rawUrl;
     let currentMethod = (restInit.method ?? 'GET').toUpperCase();
     let currentBody = restInit.body;
+    let currentHeaders = initialHeaders ? new Headers(initialHeaders) : undefined;
 
     for (let hop = 0; hop <= maxRedirects; hop += 1) {
-      const safeUrl = await SsrfValidator.assertSafeUrl(currentUrl);
-      const response = await fetch(safeUrl.toString(), {
-        ...restInit,
-        method: currentMethod,
-        body: currentBody,
-        redirect: 'manual',
-        signal: callerSignal ?? AbortSignal.timeout(timeoutMs),
-      });
+      // Resolve and validate DNS once per hop, then pin those validated IPs on the socket
+      // (when using Node http/https) to prevent DNS rebinding (TOCTOU) between lookup and connect.
+      const target = await SsrfValidator.resolveSafeTarget(currentUrl);
+      const safeUrl = target.url;
+      const signal = callerSignal ?? AbortSignal.timeout(timeoutMs);
+      const response =
+        globalThis.fetch !== NATIVE_FETCH
+          ? await fetch(safeUrl.toString(), {
+              ...restInit,
+              headers: currentHeaders,
+              method: currentMethod,
+              body: currentBody,
+              redirect: 'manual',
+              signal,
+            })
+          : await SsrfValidator.performPinnedRequest(target, {
+              method: currentMethod,
+              headers: currentHeaders,
+              body: currentBody,
+              signal,
+            });
 
       if (response.status >= 300 && response.status < 400) {
         const location = response.headers.get('location');
         if (!location) {
           return response;
         }
+
+        await response.body?.cancel().catch(() => undefined);
+
         if (hop >= maxRedirects) {
           throw new BadRequestException(
             `Exceeded maximum redirect limit (${maxRedirects})`,
           );
         }
 
-        currentUrl = new URL(location, safeUrl).toString();
+        let nextUrl: URL;
+        try {
+          nextUrl = new URL(location, safeUrl);
+        } catch {
+          throw new BadRequestException('Invalid redirect Location header');
+        }
+
+        if (nextUrl.origin !== safeUrl.origin && currentHeaders) {
+          currentHeaders = new Headers(currentHeaders);
+          currentHeaders.delete('authorization');
+          currentHeaders.delete('cookie');
+          currentHeaders.delete('proxy-authorization');
+        }
+
+        currentUrl = nextUrl.toString();
         if (
           response.status === 303 ||
           ((response.status === 301 || response.status === 302) &&

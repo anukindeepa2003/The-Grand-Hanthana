@@ -1,4 +1,7 @@
 import dns from 'node:dns';
+import type http from 'node:http';
+import https from 'node:https';
+import { Readable } from 'node:stream';
 import { BadRequestException } from '@nestjs/common';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SsrfValidator } from './ssrf.validator';
@@ -26,6 +29,7 @@ function mockDnsLookupPersistent(
 describe('SsrfValidator', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   describe('isPrivateIp', () => {
@@ -203,6 +207,151 @@ describe('SsrfValidator', () => {
         SsrfValidator.safeFetch('https://calendar.example.com/loop.ics'),
       ).rejects.toThrow(BadRequestException);
       expect(loopFetchMock).toHaveBeenCalledTimes(4);
+    });
+
+    it('strips Authorization, Cookie, and Proxy-Authorization headers on cross-origin redirect and rejects malformed Location with BadRequestException', async () => {
+      mockDnsLookupPersistent([{ address: '93.184.216.34', family: 4 }]);
+
+      const cancelSpy = vi.fn().mockResolvedValue(undefined);
+      const redirectResponse = new Response(null, {
+        status: 302,
+        headers: { location: 'https://other-origin.example.com/feed.ics' },
+      });
+      Object.defineProperty(redirectResponse, 'body', {
+        value: { cancel: cancelSpy },
+      });
+
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(redirectResponse)
+        .mockResolvedValueOnce(new Response('BEGIN:VCALENDAR\r\nEND:VCALENDAR', { status: 200 }));
+      vi.stubGlobal('fetch', fetchMock);
+
+      const res = await SsrfValidator.safeFetch('https://origin-a.example.com/start.ics', {
+        headers: {
+          Authorization: 'Bearer secret-token',
+          Cookie: 'session=abc',
+          'Proxy-Authorization': 'Basic xyz',
+          Accept: 'text/calendar',
+        },
+      });
+
+      expect(res.status).toBe(200);
+      expect(cancelSpy).toHaveBeenCalledTimes(1);
+      const secondCallHeaders = new Headers(
+        fetchMock.mock.calls[1][1].headers as RequestInit['headers'],
+      );
+      expect(secondCallHeaders.get('authorization')).toBeNull();
+      expect(secondCallHeaders.get('cookie')).toBeNull();
+      expect(secondCallHeaders.get('proxy-authorization')).toBeNull();
+      expect(secondCallHeaders.get('accept')).toBe('text/calendar');
+
+      // Malformed Location header
+      const badRedirectMock = vi.fn().mockResolvedValueOnce(
+        new Response(null, {
+          status: 302,
+          headers: { location: 'http://[::1' },
+        }),
+      );
+      vi.stubGlobal('fetch', badRedirectMock);
+
+      await expect(
+        SsrfValidator.safeFetch('https://origin-a.example.com/bad-redirect.ics'),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('rejects redirect hops whose hostname rebinds to a private IP', async () => {
+      const lookupSpy = vi
+        .spyOn(dns.promises, 'lookup')
+        .mockResolvedValueOnce([
+          { address: '93.184.216.34', family: 4 },
+        ] as unknown as Awaited<ReturnType<typeof dns.promises.lookup>>)
+        .mockResolvedValueOnce([
+          { address: '127.0.0.1', family: 4 },
+        ] as unknown as Awaited<ReturnType<typeof dns.promises.lookup>>);
+
+      const fetchMock = vi.fn().mockResolvedValueOnce(
+        new Response(null, {
+          status: 302,
+          headers: { location: 'https://rebind-target.example.com/feed.ics' },
+        }),
+      );
+      vi.stubGlobal('fetch', fetchMock);
+
+      await expect(
+        SsrfValidator.safeFetch('https://origin-a.example.com/start.ics'),
+      ).rejects.toThrow(BadRequestException);
+
+      expect(lookupSpy).toHaveBeenCalledTimes(2);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('pins validated DNS addresses on the socket lookup to prevent TOCTOU DNS rebinding', async () => {
+      const lookupSpy = vi
+        .spyOn(dns.promises, 'lookup')
+        .mockResolvedValueOnce([
+          { address: '93.184.216.34', family: 4 },
+        ] as unknown as Awaited<ReturnType<typeof dns.promises.lookup>>)
+        .mockResolvedValue([
+          { address: '127.0.0.1', family: 4 },
+        ] as unknown as Awaited<ReturnType<typeof dns.promises.lookup>>);
+
+      let capturedLookup: http.RequestOptions['lookup'] | undefined;
+      const reqSpy = vi
+        .spyOn(https, 'request')
+        .mockImplementation(((
+          _url: string | URL,
+          options: https.RequestOptions,
+          cb?: (res: http.IncomingMessage) => void,
+        ) => {
+          capturedLookup = options.lookup;
+          const fakeRes = Readable.from([
+            Buffer.from('BEGIN:VCALENDAR\r\nEND:VCALENDAR'),
+          ]) as unknown as http.IncomingMessage;
+          fakeRes.statusCode = 200;
+          fakeRes.statusMessage = 'OK';
+          fakeRes.rawHeaders = ['Content-Type', 'text/calendar'];
+          fakeRes.headers = { 'content-type': 'text/calendar' };
+
+          const fakeReq = {
+            on: vi.fn().mockReturnThis(),
+            end: vi.fn(() => {
+              cb?.(fakeRes);
+            }),
+          };
+          return fakeReq as unknown as http.ClientRequest;
+        }) as unknown as typeof https.request);
+
+      const response = await SsrfValidator.safeFetch(
+        'https://rebind.example.com/calendar.ics',
+      );
+
+      expect(response.status).toBe(200);
+      expect(await response.text()).toBe('BEGIN:VCALENDAR\r\nEND:VCALENDAR');
+      expect(reqSpy).toHaveBeenCalledTimes(1);
+      expect(lookupSpy).toHaveBeenCalledTimes(1);
+      expect(capturedLookup).toBeTypeOf('function');
+
+      const singleResult = await new Promise<{ address: string | dns.LookupAddress[]; family?: number }>(
+        (resolve, reject) => {
+          capturedLookup?.('rebind.example.com', {}, (err, address, family) => {
+            if (err) reject(err);
+            else resolve({ address, family });
+          });
+        },
+      );
+      expect(singleResult).toEqual({ address: '93.184.216.34', family: 4 });
+
+      const allResult = await new Promise<string | dns.LookupAddress[]>(
+        (resolve, reject) => {
+          capturedLookup?.('rebind.example.com', { all: true }, (err, addresses) => {
+            if (err) reject(err);
+            else resolve(addresses);
+          });
+        },
+      );
+      expect(allResult).toEqual([{ address: '93.184.216.34', family: 4 }]);
+      expect(lookupSpy).toHaveBeenCalledTimes(1);
     });
   });
 });

@@ -402,6 +402,7 @@ export class IcalSyncService {
     const unitCode = feed.roomUnit?.unitCode ?? feed.roomUnitId;
     const categoryId = feed.roomUnit?.categoryId ?? '';
     const todayIso = getTodayInTimezone(setting.timezone, now).date;
+    const yesterdayIso = addDays(todayIso, -1);
 
     try {
       const response = await SsrfValidator.safeFetch(feed.feedUrl, {
@@ -469,9 +470,13 @@ export class IcalSyncService {
         let reassignedCount = 0;
         let conflictCount = 0;
 
-        // 1. Delete disappeared blocks (OTA cancellations)
+        // 1. Delete disappeared blocks (OTA cancellations) — preserve historical stays ending before yesterday
         for (const existing of existingBlocks) {
           if (existing.externalUid && incomingByUid.has(existing.externalUid)) {
+            continue;
+          }
+
+          if (toIsoDateString(existing.endDate) < yesterdayIso) {
             continue;
           }
 
@@ -569,33 +574,35 @@ export class IcalSyncService {
           blocksUpdated += 1;
 
           const promoted = existing.promotedBooking;
-          if (datesChanged && promoted) {
-            if (['PENDING', 'CONFIRMED', 'CHECKED_IN'].includes(promoted.status)) {
-              await tx.booking.update({
-                where: { id: promoted.id },
-                data: { hasSyncConflict: true },
-              });
-              conflictCount += 1;
-              queuedAudits.push({
-                action: 'ICAL_PROMOTED_BLOCK_MODIFIED',
-                entityType: 'Booking',
-                entityId: promoted.id,
-                before: { startDate: oldStart, endDate: oldEnd },
-                after: { startDate: ev.startDate, endDate: ev.endDate },
-              });
-              queuedAlerts.push({
-                type: 'CONFLICT_ALERT',
-                context: {
-                  bookingRef: promoted.bookingRef,
-                  unitCode,
-                  channelName: feed.channelName,
-                  checkInDate: ev.startDate,
-                  checkOutDate: ev.endDate,
-                  nights: Math.max(1, diffNights(ev.startDate, ev.endDate)),
-                  alertDetails: `OTA dates changed on ${feed.label} from ${oldStart}..${oldEnd} to ${ev.startDate}..${ev.endDate} for promoted booking ${promoted.bookingRef}.`,
-                },
-              });
-            }
+          if (
+            datesChanged &&
+            promoted &&
+            ['PENDING', 'CONFIRMED', 'CHECKED_IN'].includes(promoted.status)
+          ) {
+            await tx.booking.update({
+              where: { id: promoted.id },
+              data: { hasSyncConflict: true },
+            });
+            conflictCount += 1;
+            queuedAudits.push({
+              action: 'ICAL_PROMOTED_BLOCK_MODIFIED',
+              entityType: 'Booking',
+              entityId: promoted.id,
+              before: { startDate: oldStart, endDate: oldEnd },
+              after: { startDate: ev.startDate, endDate: ev.endDate },
+            });
+            queuedAlerts.push({
+              type: 'CONFLICT_ALERT',
+              context: {
+                bookingRef: promoted.bookingRef,
+                unitCode,
+                channelName: feed.channelName,
+                checkInDate: ev.startDate,
+                checkOutDate: ev.endDate,
+                nights: Math.max(1, diffNights(ev.startDate, ev.endDate)),
+                alertDetails: `OTA dates changed on ${feed.label} from ${oldStart}..${oldEnd} to ${ev.startDate}..${ev.endDate} for promoted booking ${promoted.bookingRef}.`,
+              },
+            });
           } else if (datesChanged) {
             blocksToCheckConflict.push({
               blockId: existing.id,

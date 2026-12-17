@@ -356,4 +356,37 @@ describe('IntegrationsService & ApiKeyGuard', () => {
     });
     expect(avail.timezone).toBe('Asia/Colombo');
   });
+
+  it('updateCredential merges partial payload fields into existing encrypted payload without wiping apiKey', async () => {
+    const existingEncrypted = encryption.encrypt(
+      JSON.stringify({ apiKey: 'existing-secret-9876', propertyId: 'PROP-1' }),
+    );
+    prisma.channelManagerCredential.findUnique.mockResolvedValueOnce({
+      id: 'cred-1',
+      providerName: 'SiteMinder',
+      apiEndpoint: 'https://api.siteminder.example.com/v1',
+      encryptedPayload: existingEncrypted,
+      maskedPreview: '****************9876',
+      isActive: true,
+      lastTestedAt: null,
+      lastTestStatus: null,
+      createdAt: new Date('2026-12-17T00:00:00.000Z'),
+      updatedAt: new Date('2026-12-17T00:00:00.000Z'),
+    });
+
+    const res = await service.updateCredential(
+      'cred-1',
+      { propertyId: 'PROP-2' },
+      'admin-1',
+      '127.0.0.1',
+    );
+
+    const updateCallArg = prisma.channelManagerCredential.update.mock.calls[0][0];
+    const decrypted = JSON.parse(
+      encryption.decrypt(updateCallArg.data.encryptedPayload),
+    );
+    expect(decrypted.apiKey).toBe('existing-secret-9876');
+    expect(decrypted.propertyId).toBe('PROP-2');
+    expect(res.credential.maskedPreview).toBe('************9876');
+  });
 });
