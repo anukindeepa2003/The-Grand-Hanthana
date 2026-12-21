@@ -1,20 +1,5 @@
 import type { Metadata } from 'next';
-import { Manrope, Noto_Serif_Display } from 'next/font/google';
 import './globals.css';
-
-const notoSerifDisplay = Noto_Serif_Display({
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
-  variable: '--font-noto-serif-display',
-  display: 'swap',
-});
-
-const manrope = Manrope({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-manrope',
-  display: 'swap',
-});
 
 export const metadata: Metadata = {
   title: 'The Grand Hanthana | Luxury Mountain Sanctuary in Kandy',
@@ -24,10 +9,15 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html
-      lang="en"
-      className={`${notoSerifDisplay.variable} ${manrope.variable}`}
-    >
+    <html lang="en">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Noto+Serif+Display:wght@400;500;600&display=swap"
+        />
+      </head>
       <body className="min-h-screen antialiased">{children}</body>
     </html>
   );

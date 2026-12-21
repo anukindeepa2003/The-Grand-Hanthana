@@ -18,7 +18,7 @@ export const RoomCategoryInputSchema = z
     badgeLabel: z.string().trim().min(1).max(40),
     shortDescription: z.string().trim().min(1).max(400),
     fullDescription: z.string().trim().min(1),
-    sizeSqm: z.number().positive(),
+    sizeSqm: z.number().int().positive(),
     bedConfig: z.string().trim().min(1).max(120),
     viewLabel: z.string().trim().min(1).max(120),
     amenitiesJson: z.array(AmenityItemSchema),

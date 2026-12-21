@@ -8,6 +8,7 @@ FROM base AS deps
 COPY package.json package-lock.json ./
 COPY packages/shared/package.json ./packages/shared/
 COPY apps/api/package.json ./apps/api/
+COPY apps/web/package.json ./apps/web/
 RUN npm ci --workspace=@hanthana/shared --workspace=@hanthana/api --include-workspace-root
 
 FROM deps AS builder
@@ -38,4 +39,4 @@ COPY --from=builder /app/apps/api/prisma ./apps/api/prisma
 
 EXPOSE 4000
 
-CMD ["sh", "-c", "cd /app/apps/api && npx prisma migrate deploy && exec node dist/main.js"]
+CMD ["sh", "-c", "cd /app/apps/api && (if [ -d prisma/migrations ]; then npx prisma migrate deploy; else npx prisma db push --skip-generate; fi) && exec node dist/main.js"]

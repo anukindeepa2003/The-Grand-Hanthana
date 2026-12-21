@@ -10,7 +10,7 @@ async function bootstrap(): Promise<void> {
   app.use(cookieParser());
   app.enableShutdownHooks();
 
-  const port = Number(process.env.PORT ?? 4000);
+  const port = Number(process.env.PORT || 4000);
   await app.listen(port, '0.0.0.0');
   Logger.log(
     `Grand Hanthana API listening on http://0.0.0.0:${port}/api`,

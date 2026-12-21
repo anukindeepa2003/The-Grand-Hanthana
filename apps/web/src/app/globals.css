@@ -17,8 +17,8 @@
   --status-partial: #B87D2B;
   --status-unavailable: #A8443C;
 
-  --font-display: var(--font-noto-serif-display), "Cormorant Garamond", Georgia, serif;
-  --font-body: var(--font-manrope), system-ui, -apple-system, sans-serif;
+  --font-display: "Noto Serif Display", "Cormorant Garamond", Georgia, serif;
+  --font-body: "Manrope", system-ui, -apple-system, sans-serif;
 
   --container-wide: 80rem;
   --container-narrow: 62.5rem;
