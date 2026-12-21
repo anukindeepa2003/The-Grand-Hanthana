@@ -214,10 +214,11 @@ describe('Verified Grand Hanthana Seed Data Builder', () => {
     expect(exportTokens.size).toBe(6);
   });
 
-  it('produces all 4 Extra Services with exact categories, modes, and prices', () => {
-    const { extraServices } = buildSeedData();
+  it('produces all 8 Extra Services with exact categories, modes, prices, and image assets', () => {
+    const { extraServices, mediaAssets } = buildSeedData();
+    const mediaIds = new Set(mediaAssets.map((m) => m.id));
 
-    expect(extraServices).toHaveLength(4);
+    expect(extraServices).toHaveLength(8);
     const bySlug = Object.fromEntries(extraServices.map((e) => [e.slug, e]));
 
     expect(bySlug['bia-airport-transfer']).toMatchObject({
@@ -248,6 +249,35 @@ describe('Verified Grand Hanthana Seed Data Builder', () => {
       priceUsd: 15,
       priceLkr: 4500,
     });
+    expect(bySlug['private-terrace-dinner-setup']).toMatchObject({
+      category: 'ACTIVITY',
+      pricingMode: 'PER_STAY',
+      priceUsd: 45,
+      priceLkr: 12000,
+    });
+    expect(bySlug['ceylon-tea-tasting-session']).toMatchObject({
+      category: 'ACTIVITY',
+      pricingMode: 'PER_GUEST',
+      priceUsd: 12,
+      priceLkr: 3500,
+    });
+    expect(bySlug['sacred-kandy-half-day-tour']).toMatchObject({
+      category: 'TRANSPORT',
+      pricingMode: 'PER_STAY',
+      priceUsd: 38,
+      priceLkr: 10500,
+    });
+    expect(bySlug['floral-celebration-turndown']).toMatchObject({
+      category: 'ROOM_EXTRA',
+      pricingMode: 'PER_STAY',
+      priceUsd: 25,
+      priceLkr: 7500,
+    });
+
+    for (const ex of extraServices) {
+      expect(ex.imageId).toBeTruthy();
+      expect(mediaIds.has(ex.imageId!)).toBe(true);
+    }
   });
 
   it('produces 5 Experiences/Facilities, 8 Kandy Attractions with exact km, 3 Testimonials, and scoped FAQs', () => {

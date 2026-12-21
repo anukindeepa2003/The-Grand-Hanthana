@@ -153,6 +153,7 @@ export interface SeedExtraService {
   applyServiceCharge: boolean;
   requiresNotes: boolean;
   supportsReturnOption: boolean;
+  imageId?: string | null;
   isActive: boolean;
   sortOrder: number;
 }
@@ -1122,6 +1123,7 @@ export function buildSeedData(): VerifiedSeedData {
       applyServiceCharge: false,
       requiresNotes: true,
       supportsReturnOption: true,
+      imageId: MEDIA.aboutHero,
       isActive: true,
       sortOrder: 1,
     },
@@ -1137,6 +1139,7 @@ export function buildSeedData(): VerifiedSeedData {
       applyServiceCharge: false,
       requiresNotes: true,
       supportsReturnOption: true,
+      imageId: MEDIA.kandyTemple,
       isActive: true,
       sortOrder: 2,
     },
@@ -1152,6 +1155,7 @@ export function buildSeedData(): VerifiedSeedData {
       applyServiceCharge: false,
       requiresNotes: false,
       supportsReturnOption: false,
+      imageId: MEDIA.valleySunrise,
       isActive: true,
       sortOrder: 3,
     },
@@ -1167,8 +1171,73 @@ export function buildSeedData(): VerifiedSeedData {
       applyServiceCharge: false,
       requiresNotes: false,
       supportsReturnOption: false,
+      imageId: MEDIA.roomDeluxe,
       isActive: true,
       sortOrder: 4,
+    },
+    {
+      slug: 'private-terrace-dinner-setup',
+      name: 'Private Candlelit Terrace Dinner Setup',
+      category: 'ACTIVITY',
+      description:
+        'Bespoke candlelit highland table reserved exclusively on our panoramic veranda with floral touches and dedicated evening service overlooking the Kandy hills.',
+      pricingMode: 'PER_STAY',
+      priceUsd: 45,
+      priceLkr: 12000,
+      applyServiceCharge: false,
+      requiresNotes: true,
+      supportsReturnOption: false,
+      imageId: MEDIA.terraceDining,
+      isActive: true,
+      sortOrder: 5,
+    },
+    {
+      slug: 'ceylon-tea-tasting-session',
+      name: 'Single-Estate Ceylon Tea Tasting',
+      category: 'ACTIVITY',
+      description:
+        'Guided afternoon tasting of rare Kandy and Nuwara Eliya single-estate teas—white silver tips, orthodox BOPF, and spiced highland brews—paired with warm scones.',
+      pricingMode: 'PER_GUEST',
+      priceUsd: 12,
+      priceLkr: 3500,
+      applyServiceCharge: false,
+      requiresNotes: false,
+      supportsReturnOption: false,
+      imageId: MEDIA.teaHarvest,
+      isActive: true,
+      sortOrder: 6,
+    },
+    {
+      slug: 'sacred-kandy-half-day-tour',
+      name: 'Chauffeured Sacred Kandy & Peradeniya Tour',
+      category: 'TRANSPORT',
+      description:
+        'Half-day private car and local chauffeur covering the Temple of the Sacred Tooth Relic, Royal Botanical Gardens Peradeniya, and Kandy Lake viewpoint at your pace.',
+      pricingMode: 'PER_STAY',
+      priceUsd: 38,
+      priceLkr: 10500,
+      applyServiceCharge: false,
+      requiresNotes: true,
+      supportsReturnOption: false,
+      imageId: MEDIA.kandyTemple,
+      isActive: true,
+      sortOrder: 7,
+    },
+    {
+      slug: 'floral-celebration-turndown',
+      name: 'Honeymoon & Celebration Floral Turndown',
+      category: 'ROOM_EXTRA',
+      description:
+        'Fresh highland orchid bed dressing, warm candlelight, and a complimentary celebration cake prepared in your room ahead of arrival or evening return.',
+      pricingMode: 'PER_STAY',
+      priceUsd: 25,
+      priceLkr: 7500,
+      applyServiceCharge: false,
+      requiresNotes: true,
+      supportsReturnOption: false,
+      imageId: MEDIA.roomGrand,
+      isActive: true,
+      sortOrder: 8,
     },
   ];
 

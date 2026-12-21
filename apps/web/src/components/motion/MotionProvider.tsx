@@ -273,27 +273,50 @@ export function MotionProvider() {
           );
         });
 
-        // 8. Dark Footer Staggered Reveal (Atheria atheria-footer-reveal.js)
+        // 8. Dark Footer Staggered Reveal + Scroll-Scrubbed Brand Wordmark
         document.querySelectorAll<HTMLElement>('.han-footer-reveal').forEach((footer) => {
           const items = footer.querySelectorAll<HTMLElement>('.han-footer-item');
-          if (!items.length) return;
-          gsap.fromTo(
-            items,
-            { opacity: 0, y: 26 },
-            {
-              opacity: 1,
-              y: 0,
-              duration: 0.85,
-              stagger: 0.08,
-              ease: 'power2.out',
-              clearProps: 'transform,opacity',
-              scrollTrigger: {
-                trigger: footer,
-                start: 'top 92%',
-                once: true,
+          if (items.length) {
+            gsap.fromTo(
+              items,
+              { opacity: 0, y: 26 },
+              {
+                opacity: 1,
+                y: 0,
+                duration: 0.85,
+                stagger: 0.08,
+                ease: 'power2.out',
+                clearProps: 'transform,opacity',
+                scrollTrigger: {
+                  trigger: footer,
+                  start: 'top 92%',
+                  once: true,
+                },
               },
-            },
-          );
+            );
+          }
+
+          const wordmarkWrap = footer.querySelector<HTMLElement>('.han-footer-wordmark-wrap');
+          const words = footer.querySelectorAll<HTMLElement>('.han-footer-word');
+          if (wordmarkWrap && words.length) {
+            gsap.fromTo(
+              words,
+              { yPercent: 95, opacity: 0.02, filter: 'blur(8px)' },
+              {
+                yPercent: 0,
+                opacity: 0.18,
+                filter: 'blur(0px)',
+                stagger: 0.09,
+                ease: 'power3.out',
+                scrollTrigger: {
+                  trigger: wordmarkWrap,
+                  start: 'top 98%',
+                  end: 'bottom 92%',
+                  scrub: 0.65,
+                },
+              },
+            );
+          }
         });
       });
 

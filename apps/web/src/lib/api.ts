@@ -165,12 +165,13 @@ export async function getPricingConfig(): Promise<{
   extras: ExtraServiceDto[];
 }> {
   const data = await serverApiGet<{
-    mealPlans: MealPlanDto[];
-    extras: ExtraServiceDto[];
-  }>('/pricing-config', ['rooms', 'pricing']);
+    mealPlans?: MealPlanDto[];
+    extras?: ExtraServiceDto[];
+    extraServices?: ExtraServiceDto[];
+  }>('/pricing-config', ['rooms', 'pricing', 'extras']);
   return {
     mealPlans: data?.mealPlans ?? [],
-    extras: data?.extras ?? [],
+    extras: data?.extraServices ?? data?.extras ?? [],
   };
 }
 

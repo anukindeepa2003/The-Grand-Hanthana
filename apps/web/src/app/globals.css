@@ -196,13 +196,13 @@
   animation: han-float-slow 7.6s ease-in-out 0.4s infinite;
 }
 
-/* Bento Camera-Zoom final state (toggled by GSAP Flip) */
+/* Bento Camera-Zoom grid (focal tile #0 is a GPU clip-path layer aligned to .han-bento-tile--0) */
 .han-bento-grid {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   grid-template-rows: repeat(6, minmax(0, 1fr));
   gap: 1rem;
-  height: min(76vh, 640px);
+  height: min(74vh, 620px);
   position: relative;
 }
 
@@ -210,12 +210,13 @@
   position: relative;
   overflow: hidden;
   border-radius: 16px;
+  will-change: transform, opacity;
 }
 
 .han-bento-tile--0 {
   grid-column: 4 / 10;
   grid-row: 1 / 5;
-  z-index: 3;
+  z-index: 1;
 }
 
 .han-bento-tile--1 {
@@ -238,31 +239,22 @@
   grid-row: 5 / 7;
 }
 
-.han-bento-grid.is-zoomed .han-bento-tile--0 {
-  position: absolute;
-  inset: 0;
-  border-radius: 22px;
-  z-index: 5;
+/* Smooth animated accordion rows */
+.han-accordion-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.28s ease;
 }
 
-.han-bento-grid.is-zoomed .han-bento-tile--1 {
-  transform: translate3d(-115%, -35%, 0) scale(0.92);
-  opacity: 0.15;
+.han-accordion-body[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
 }
 
-.han-bento-grid.is-zoomed .han-bento-tile--2 {
-  transform: translate3d(115%, -35%, 0) scale(0.92);
-  opacity: 0.15;
-}
-
-.han-bento-grid.is-zoomed .han-bento-tile--3 {
-  transform: translate3d(-85%, 110%, 0) scale(0.92);
-  opacity: 0.15;
-}
-
-.han-bento-grid.is-zoomed .han-bento-tile--4 {
-  transform: translate3d(85%, 110%, 0) scale(0.92);
-  opacity: 0.15;
+.han-accordion-inner {
+  overflow: hidden;
 }
 
 @media (prefers-reduced-motion: reduce) {

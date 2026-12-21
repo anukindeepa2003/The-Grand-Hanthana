@@ -81,9 +81,11 @@ export default async function BookPage({
 
         {faqs.length > 0 && (
           <section className="grid gap-10 border-t border-[var(--border-subtle)] pt-14 lg:grid-cols-12">
-            <div className="lg:col-span-4">
-              <p className="text-eyebrow text-[var(--accent-primary)]">Booking Questions</p>
-              <h2 className="text-display-h2 mt-2">Good to know</h2>
+            <div className="han-blur-stagger lg:col-span-4">
+              <p className="han-blur-item text-eyebrow text-[var(--accent-primary)]">
+                Booking Questions
+              </p>
+              <h2 className="han-word-reveal text-display-h2 mt-2">Good to know</h2>
             </div>
             <div className="lg:col-span-8">
               <FaqAccordion items={faqs} />

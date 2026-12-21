@@ -5,6 +5,7 @@ import { CalendarRange, Edit3, Plus, Trash2 } from 'lucide-react';
 import { addDays, getTodayInTimezone } from '@hanthana/shared';
 import { adminFetch } from '@/lib/admin-api';
 import { PortalModal } from '@/components/ui/PortalModal';
+import { ImageSlotPicker } from '@/components/admin/MediaPickerModal';
 import type { ExtraServiceDto, MealPlanDto } from '@/lib/types';
 
 interface AdminMealPlan extends MealPlanDto {
@@ -95,6 +96,8 @@ export default function AdminPricingPage() {
   const [exNotes, setExNotes] = useState(false);
   const [exSvc, setExSvc] = useState(false);
   const [exActive, setExActive] = useState(true);
+  const [exImageId, setExImageId] = useState<string | null>(null);
+  const [exImageUrl, setExImageUrl] = useState<string>('');
 
   // Promo Modal
   const [prOpen, setPrOpen] = useState(false);
@@ -222,6 +225,8 @@ export default function AdminPricingPage() {
     setExNotes(false);
     setExSvc(false);
     setExActive(true);
+    setExImageId(null);
+    setExImageUrl('');
     setExOpen(true);
   };
 
@@ -238,6 +243,8 @@ export default function AdminPricingPage() {
     setExNotes(ex.requiresNotes);
     setExSvc(ex.applyServiceCharge);
     setExActive(ex.isActive ?? true);
+    setExImageId(ex.image?.id ?? null);
+    setExImageUrl(ex.image?.storagePath ?? '');
     setExOpen(true);
   };
 
@@ -256,6 +263,7 @@ export default function AdminPricingPage() {
         supportsReturnOption: exReturn,
         requiresNotes: exNotes,
         applyServiceCharge: exSvc,
+        imageId: exImageId || null,
         isActive: exActive,
       };
       if (editingEx) {
@@ -586,19 +594,28 @@ export default function AdminPricingPage() {
               key={ex.id}
               className="flex items-start justify-between gap-3 rounded-[14px] border border-[var(--border-subtle)] bg-[var(--surface-raised)] p-4 text-xs"
             >
-              <div>
-                <p className="font-semibold">
-                  {ex.name}{' '}
-                  {ex.isActive === false && (
-                    <span className="ml-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] text-amber-800">
-                      Inactive
-                    </span>
-                  )}
-                </p>
-                <p className="mt-1 text-[var(--ink-muted)]">
-                  {ex.category} · {ex.pricingMode.replace(/_/g, ' ')} · ${ex.priceUsd} / LKR{' '}
-                  {ex.priceLkr.toLocaleString('en-US')}
-                </p>
+              <div className="flex items-start gap-3">
+                {ex.image?.storagePath && (
+                  <img
+                    src={ex.image.storagePath}
+                    alt={ex.name}
+                    className="h-12 w-16 shrink-0 rounded-[8px] object-cover"
+                  />
+                )}
+                <div>
+                  <p className="font-semibold">
+                    {ex.name}{' '}
+                    {ex.isActive === false && (
+                      <span className="ml-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] text-amber-800">
+                        Inactive
+                      </span>
+                    )}
+                  </p>
+                  <p className="mt-1 text-[var(--ink-muted)]">
+                    {ex.category.replace(/_/g, ' ')} · {ex.pricingMode.replace(/_/g, ' ')} · $
+                    {ex.priceUsd} / LKR {ex.priceLkr.toLocaleString('en-US')}
+                  </p>
+                </div>
               </div>
               <div className="flex shrink-0 gap-1.5">
                 <button
@@ -883,6 +900,19 @@ export default function AdminPricingPage() {
               className="w-full rounded-[10px] bg-[var(--surface-tint)] px-3 py-2.5"
             />
           </label>
+          <ImageSlotPicker
+            label="Extra Photo (Optional — shown in Booking Step 3)"
+            imageUrl={exImageUrl}
+            imageAlt={exName || 'Extra service'}
+            onChange={(asset) => {
+              setExImageId(asset.id);
+              setExImageUrl(asset.url);
+            }}
+            onClear={() => {
+              setExImageId(null);
+              setExImageUrl('');
+            }}
+          />
           <div className="grid grid-cols-2 gap-2">
             <label className="flex items-center gap-2 font-semibold">
               <input

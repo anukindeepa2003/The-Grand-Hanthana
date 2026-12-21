@@ -92,9 +92,11 @@ export default async function ContactPage() {
 
         {faqs.length > 0 && (
           <section className="grid gap-10 lg:grid-cols-12">
-            <div className="lg:col-span-4">
-              <p className="text-eyebrow text-[var(--accent-primary)]">Before You Write</p>
-              <h2 className="text-display-h2 mt-2">Quick answers</h2>
+            <div className="han-blur-stagger lg:col-span-4">
+              <p className="han-blur-item text-eyebrow text-[var(--accent-primary)]">
+                Before You Write
+              </p>
+              <h2 className="han-word-reveal text-display-h2 mt-2">Quick answers</h2>
             </div>
             <div className="lg:col-span-8">
               <FaqAccordion items={faqs} />

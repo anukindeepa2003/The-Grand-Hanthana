@@ -195,9 +195,17 @@ async function main(): Promise<void> {
     }
 
     for (const extra of data.extraServices) {
+      const existingExtra = await prisma.extraService.findUnique({
+        where: { slug: extra.slug },
+        select: { imageId: true },
+      });
+
       await prisma.extraService.upsert({
         where: { slug: extra.slug },
-        update: {},
+        update:
+          existingExtra && !existingExtra.imageId && extra.imageId
+            ? { imageId: extra.imageId }
+            : {},
         create: {
           slug: extra.slug,
           name: extra.name,
@@ -209,6 +217,7 @@ async function main(): Promise<void> {
           applyServiceCharge: extra.applyServiceCharge,
           requiresNotes: extra.requiresNotes,
           supportsReturnOption: extra.supportsReturnOption,
+          imageId: extra.imageId ?? null,
           isActive: extra.isActive,
           sortOrder: extra.sortOrder,
         },

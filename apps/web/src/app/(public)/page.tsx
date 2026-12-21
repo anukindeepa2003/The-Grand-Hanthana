@@ -360,9 +360,11 @@ export default async function HomePage() {
         <div className="container-wide space-y-24">
           {faqs.length > 0 && (
             <div className="grid gap-12 lg:grid-cols-12 lg:items-start">
-              <div className="space-y-4 lg:sticky lg:top-28 lg:col-span-5">
-                <p className="text-eyebrow text-[var(--accent-primary)]">Before You Book</p>
-                <h2 className="text-display-h2">
+              <div className="han-blur-stagger space-y-4 lg:sticky lg:top-28 lg:col-span-5">
+                <p className="han-blur-item text-eyebrow text-[var(--accent-primary)]">
+                  Before You Book
+                </p>
+                <h2 className="han-word-reveal text-display-h2">
                   Questions{' '}
                   <span className="text-[var(--ink-muted)]">we are often asked</span>
                 </h2>

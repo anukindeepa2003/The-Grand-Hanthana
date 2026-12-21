@@ -725,6 +725,12 @@ export function BookingWizard({
               </div>
 
               <div className="space-y-3">
+                {extras.length === 0 && (
+                  <div className="rounded-[16px] border border-[var(--border-subtle)] bg-[var(--surface-raised)] p-6 text-center text-sm text-[var(--ink-muted)]">
+                    No optional add-ons are currently configured. You can continue straight to your
+                    details.
+                  </div>
+                )}
                 {extras.map((ex) => {
                   const state = selectedExtras[ex.id] || {
                     quantity: 0,
@@ -739,20 +745,38 @@ export function BookingWizard({
                   return (
                     <div
                       key={ex.id}
-                      className="rounded-[16px] border border-[var(--border-subtle)] bg-[var(--surface-raised)] p-5"
+                      className={`rounded-[16px] border bg-[var(--surface-raised)] p-4 transition sm:p-5 ${
+                        state.quantity > 0
+                          ? 'border-[var(--accent-primary)] shadow-xs'
+                          : 'border-[var(--border-subtle)]'
+                      }`}
                     >
-                      <div className="flex items-start justify-between gap-4">
-                        <div>
-                          <span className="text-[10px] font-semibold tracking-wider text-[var(--accent-primary)] uppercase">
-                            {ex.category} · {ex.pricingMode.replace(/_/g, ' ')}
-                          </span>
-                          <h3 className="font-display text-xl">{ex.name}</h3>
-                          <p className="mt-1 text-xs text-[var(--ink-muted)]">{ex.description}</p>
-                          <p className="mt-2 text-sm font-semibold">{price}</p>
+                      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                        <div className="flex items-start gap-4">
+                          {ex.image?.storagePath && (
+                            <img
+                              src={ex.image.storagePath}
+                              alt={ex.image.altText || ex.name}
+                              className="h-20 w-24 shrink-0 rounded-[12px] object-cover"
+                            />
+                          )}
+                          <div>
+                            <span className="text-[10px] font-semibold tracking-wider text-[var(--accent-primary)] uppercase">
+                              {ex.category.replace(/_/g, ' ')} · {ex.pricingMode.replace(/_/g, ' ')}
+                            </span>
+                            <h3 className="font-display text-xl">{ex.name}</h3>
+                            <p className="mt-1 text-xs leading-relaxed text-[var(--ink-muted)]">
+                              {ex.description}
+                            </p>
+                            <p className="mt-2 text-sm font-semibold text-[var(--surface-inverse)]">
+                              {price}
+                            </p>
+                          </div>
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex shrink-0 items-center justify-end gap-2">
                           <button
                             type="button"
+                            aria-label={`Remove ${ex.name}`}
                             disabled={state.quantity <= 0}
                             onClick={() =>
                               setSelectedExtras((prev) => ({
@@ -769,6 +793,7 @@ export function BookingWizard({
                           </span>
                           <button
                             type="button"
+                            aria-label={`Add ${ex.name}`}
                             onClick={() =>
                               setSelectedExtras((prev) => ({
                                 ...prev,
@@ -965,9 +990,9 @@ export function BookingWizard({
           )}
         </div>
 
-        {/* Sticky Live Summary Sidebar (Steps 2-4) */}
+        {/* Sticky Live Summary Sidebar (Steps 2-4) — stays docked while scrolling rooms & meal plans */}
         {step > 1 && (
-          <div className="lg:col-span-4">
+          <div className="lg:col-span-4 lg:sticky lg:top-24 lg:self-start">
             <StickyQuoteSummary
               checkIn={checkIn}
               checkOut={checkOut}

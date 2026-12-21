@@ -49,7 +49,7 @@ export function StickyQuoteSummary({
       : `$${amount.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 
   return (
-    <aside className="rounded-[20px] border border-[var(--border-subtle)] bg-[var(--surface-raised)] p-6 shadow-sm lg:sticky lg:top-28">
+    <aside className="rounded-[20px] border border-[var(--border-subtle)] bg-[var(--surface-raised)] p-6 shadow-sm">
       <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-4">
         <div>
           <p className="text-eyebrow text-[var(--accent-primary)]">Your Request</p>
