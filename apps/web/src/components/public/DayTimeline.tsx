@@ -1,7 +1,8 @@
 import React from 'react';
 
 interface TimelineEntry {
-  time: string;
+  time?: string;
+  timeLabel?: string;
   title: string;
   description: string;
 }
@@ -46,9 +47,11 @@ export function DayTimeline({
             />
 
             <div className="space-y-8">
-              {entries.map((item, idx) => (
+              {entries.map((item, idx) => {
+                const label = item.time || item.timeLabel || '';
+                return (
                 <div
-                  key={`${item.time}-${item.title}`}
+                  key={`${label}-${item.title}`}
                   className={`relative grid gap-4 pl-10 md:grid-cols-2 md:gap-12 md:pl-0 ${
                     idx % 2 === 0 ? '' : 'md:[&>*:first-child]:order-2'
                   }`}
@@ -58,7 +61,7 @@ export function DayTimeline({
                     className="absolute top-2 left-[7px] h-2.5 w-2.5 rounded-full bg-[var(--surface-inverse)] ring-4 ring-[var(--surface-canvas)] md:left-1/2 md:-translate-x-1/2"
                   />
                   <div className={idx % 2 === 0 ? 'md:text-right' : 'md:text-left'}>
-                    <p className="text-eyebrow text-[var(--accent-primary)]">{item.time}</p>
+                    <p className="text-eyebrow text-[var(--accent-primary)]">{label}</p>
                     <h3 className="font-display mt-1 text-2xl font-normal">{item.title}</h3>
                   </div>
                   <div className="border-b border-[var(--border-subtle)] pb-6 md:border-b-0 md:pb-0">
@@ -67,7 +70,8 @@ export function DayTimeline({
                     </p>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>

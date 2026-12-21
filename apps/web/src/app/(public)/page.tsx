@@ -41,9 +41,13 @@ export default async function HomePage() {
     headlinePrimary?: string;
     headlineMuted?: string;
     lead?: string;
+    subtitle?: string;
     primaryCtaLabel?: string;
+    ctaLabel?: string;
     secondaryCtaLabel?: string;
     heroImageUrl?: string;
+    imageUrl?: string;
+    imageAlt?: string;
   }>(page, 'hero');
 
   const outside = resolveSection<{
@@ -61,6 +65,9 @@ export default async function HomePage() {
     lead?: string;
     body?: string;
     imageUrl?: string;
+    imageAlt?: string;
+    secondaryImageUrl?: string;
+    secondaryImageAlt?: string;
     menuHighlights?: Array<{ title: string; subtitle: string; note?: string }>;
   }>(page, 'dining');
 
@@ -69,7 +76,7 @@ export default async function HomePage() {
     headlinePrimary?: string;
     headlineMuted?: string;
     backgroundImageUrl?: string;
-    entries?: Array<{ time: string; title: string; description: string }>;
+    entries?: Array<{ time?: string; timeLabel?: string; title: string; description: string }>;
   }>(page, 'day_timeline');
 
   const heritage = resolveSection<{
@@ -78,6 +85,10 @@ export default async function HomePage() {
     headlineMuted?: string;
     body?: string;
     ctaLabel?: string;
+    primaryImageUrl?: string;
+    primaryImageAlt?: string;
+    secondaryImageUrl?: string;
+    secondaryImageAlt?: string;
     images?: Array<{ url: string; alt: string }>;
   }>(page, 'heritage_story');
 
@@ -86,6 +97,7 @@ export default async function HomePage() {
     headlinePrimary?: string;
     headlineMuted?: string;
     body?: string;
+    description?: string;
     imageUrl?: string;
   }>(page, 'arrival');
 
@@ -93,6 +105,7 @@ export default async function HomePage() {
     headlinePrimary?: string;
     headlineMuted?: string;
     body?: string;
+    description?: string;
     primaryImageUrl?: string;
     insetImageUrl?: string;
   }>(page, 'pre_footer');
@@ -128,6 +141,7 @@ export default async function HomePage() {
             </h1>
             <p className="mt-6 max-w-xl text-base leading-relaxed text-[var(--ink-muted)] sm:text-lg">
               {hero?.lead ||
+                hero?.subtitle ||
                 'A serene six-room mountain sanctuary perched along Dunumadalawa Road—where cool highland air, Ceylon tea rituals, and unhurried Sri Lankan hospitality meet.'}
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-6">
@@ -135,7 +149,7 @@ export default async function HomePage() {
                 href="/book"
                 className="rounded-full bg-[var(--accent-primary)] px-7 py-3.5 text-sm font-semibold text-[var(--surface-canvas)] transition hover:bg-[var(--accent-primary-hover)]"
               >
-                {hero?.primaryCtaLabel || 'Check availability'}
+                {hero?.primaryCtaLabel || hero?.ctaLabel || 'Check availability'}
               </Link>
               <Link href="/accommodation" className="link-editorial">
                 {hero?.secondaryCtaLabel || 'See the rooms'}
@@ -148,8 +162,8 @@ export default async function HomePage() {
 
           <div className="relative min-h-[380px] overflow-hidden lg:col-span-6 lg:rounded-bl-[32px]">
             <img
-              src={hero?.heroImageUrl || '/images/seed/hero-hanthana.webp'}
-              alt={`${settings.propertyName} mountain sanctuary`}
+              src={hero?.heroImageUrl || hero?.imageUrl || '/images/seed/hero-hanthana.webp'}
+              alt={hero?.imageAlt || `${settings.propertyName} mountain sanctuary`}
               className="h-full w-full object-cover"
             />
           </div>
@@ -232,11 +246,18 @@ export default async function HomePage() {
       {/* 4. Dining & Ceylon Tea Table */}
       <section className="py-20 sm:py-28">
         <div className="container-wide grid gap-12 lg:grid-cols-12 lg:items-center">
-          <div className="overflow-hidden rounded-[16px] lg:col-span-5">
+          <div className="relative lg:col-span-5">
+            <div className="overflow-hidden rounded-[16px]">
+              <img
+                src={dining?.imageUrl || '/images/seed/dining-table.webp'}
+                alt={dining?.imageAlt || 'Candlelit terrace dining at The Grand Hanthana'}
+                className="h-[420px] w-full object-cover sm:h-[500px]"
+              />
+            </div>
             <img
-              src={dining?.imageUrl || '/images/seed/dining-tea.webp'}
-              alt="Dining and Ceylon Tea at The Grand Hanthana"
-              className="h-[420px] w-full object-cover sm:h-[520px]"
+              src={dining?.secondaryImageUrl || '/images/seed/dining-tea.webp'}
+              alt={dining?.secondaryImageAlt || 'Single-estate Ceylon tea harvest in Hanthana'}
+              className="absolute right-4 -bottom-6 hidden h-36 w-48 rounded-[14px] border-4 border-[var(--surface-canvas)] object-cover shadow-lg sm:block"
             />
           </div>
           <div className="space-y-6 lg:col-span-7 lg:pl-8">
@@ -353,15 +374,23 @@ export default async function HomePage() {
           <div className="mt-12 grid gap-6 sm:grid-cols-2">
             <div className="overflow-hidden rounded-[16px] border-4 border-[var(--surface-raised)] shadow-md">
               <img
-                src={heritage?.images?.[0]?.url || '/images/seed/heritage-main.webp'}
-                alt="Hanthana sanctuary architecture"
+                src={
+                  heritage?.images?.[0]?.url ||
+                  heritage?.primaryImageUrl ||
+                  '/images/seed/heritage-main.webp'
+                }
+                alt={heritage?.images?.[0]?.alt || heritage?.primaryImageAlt || 'Hanthana sanctuary architecture'}
                 className="h-72 w-full object-cover"
               />
             </div>
             <div className="overflow-hidden rounded-[16px] border-4 border-[var(--surface-raised)] shadow-md sm:translate-y-4">
               <img
-                src={heritage?.images?.[1]?.url || '/images/seed/heritage-detail.webp'}
-                alt="Warm timber details in Hanthana"
+                src={
+                  heritage?.images?.[1]?.url ||
+                  heritage?.secondaryImageUrl ||
+                  '/images/seed/heritage-detail.webp'
+                }
+                alt={heritage?.images?.[1]?.alt || heritage?.secondaryImageAlt || 'Misty Hanthana Ceylon tea slopes'}
                 className="h-72 w-full object-cover"
               />
             </div>
@@ -410,6 +439,7 @@ export default async function HomePage() {
               </h2>
               <p className="text-base text-[var(--ink-muted)]">
                 {arrival?.body ||
+                  arrival?.description ||
                   'Located 15 minutes from Kandy Railway Station and the Temple of the Sacred Tooth Relic. Private airport transfers from Bandaranaike International Airport (BIA) and Kandy pickups can be added directly during booking.'}
               </p>
               <p className="flex items-center gap-2 text-xs font-semibold tracking-wider text-[var(--surface-inverse)] uppercase">
@@ -450,6 +480,7 @@ export default async function HomePage() {
             </h2>
             <p className="text-base text-[var(--ink-muted)]">
               {preFooter?.body ||
+                preFooter?.description ||
                 `Book directly with ${settings.propertyName} for transparent Resident & International rates, a free ${settings.pendingHoldHours}-hour provisional hold, and zero OTA commission.`}
             </p>
             <div className="flex flex-wrap gap-4 pt-2">

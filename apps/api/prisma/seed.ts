@@ -48,9 +48,35 @@ async function main(): Promise<void> {
   try {
     console.log('Seeding Grand Hanthana database...');
 
+    for (const asset of data.mediaAssets) {
+      await prisma.mediaAsset.upsert({
+        where: { id: asset.id },
+        update: {
+          storagePath: asset.storagePath,
+          mediumPath: asset.mediumPath,
+          thumbPath: asset.thumbPath,
+          width: asset.width,
+          height: asset.height,
+          sizeBytes: asset.sizeBytes,
+          altText: asset.altText,
+        },
+        create: {
+          ...asset,
+        },
+      });
+    }
+
+    const existingSiteSetting = await prisma.siteSetting.findUnique({
+      where: { id: 'default' },
+      select: { defaultOgImageId: true },
+    });
+
     await prisma.siteSetting.upsert({
       where: { id: 'default' },
-      update: {},
+      update:
+        existingSiteSetting && !existingSiteSetting.defaultOgImageId && data.siteSetting.defaultOgImageId
+          ? { defaultOgImageId: data.siteSetting.defaultOgImageId }
+          : {},
       create: {
         ...data.siteSetting,
       },
@@ -82,9 +108,25 @@ async function main(): Promise<void> {
       const localDefaultMealPlanId =
         mealPlanIdsByCode.get(cat.localDefaultMealPlanCode) ?? null;
 
+      const existingCat = await prisma.roomCategory.findUnique({
+        where: { slug: cat.slug },
+        select: { featuredImageId: true, galleryImageIds: true },
+      });
+
+      const catMediaBackfill: {
+        featuredImageId?: string;
+        galleryImageIds?: string[];
+      } = {};
+      if (existingCat && !existingCat.featuredImageId) {
+        catMediaBackfill.featuredImageId = cat.featuredImageId;
+      }
+      if (existingCat && existingCat.galleryImageIds.length === 0) {
+        catMediaBackfill.galleryImageIds = cat.galleryImageIds;
+      }
+
       const savedCategory = await prisma.roomCategory.upsert({
         where: { slug: cat.slug },
-        update: {},
+        update: catMediaBackfill,
         create: {
           slug: cat.slug,
           name: cat.name,
@@ -108,6 +150,8 @@ async function main(): Promise<void> {
           localDefaultMealPlanId,
           bookingComUrl: cat.bookingComUrl,
           otaToggleEnabled: cat.otaToggleEnabled,
+          featuredImageId: cat.featuredImageId,
+          galleryImageIds: cat.galleryImageIds,
           sortOrder: cat.sortOrder,
           isPublished: cat.isPublished,
           metaTitle: cat.metaTitle,
@@ -172,9 +216,24 @@ async function main(): Promise<void> {
     }
 
     for (const exp of data.experiences) {
+      const existingExp = await prisma.experience.findUnique({
+        where: { slug: exp.slug },
+        select: { heroImageId: true, galleryImageIds: true },
+      });
+      const expMediaBackfill: {
+        heroImageId?: string;
+        galleryImageIds?: string[];
+      } = {};
+      if (existingExp && !existingExp.heroImageId) {
+        expMediaBackfill.heroImageId = exp.heroImageId;
+      }
+      if (existingExp && existingExp.galleryImageIds.length === 0) {
+        expMediaBackfill.galleryImageIds = exp.galleryImageIds;
+      }
+
       await prisma.experience.upsert({
         where: { slug: exp.slug },
-        update: {},
+        update: expMediaBackfill,
         create: {
           slug: exp.slug,
           title: exp.title,
@@ -184,6 +243,8 @@ async function main(): Promise<void> {
           descriptionMarkdown: exp.descriptionMarkdown,
           durationLabel: exp.durationLabel,
           priceNote: exp.priceNote,
+          heroImageId: exp.heroImageId,
+          galleryImageIds: exp.galleryImageIds,
           sortOrder: exp.sortOrder,
           isPublished: exp.isPublished,
           metaTitle: exp.metaTitle,
@@ -193,17 +254,39 @@ async function main(): Promise<void> {
     }
 
     for (const attr of data.attractions) {
+      const existingAttr = await prisma.attraction.findUnique({
+        where: { id: attr.id },
+        select: { imageId: true },
+      });
+
       await prisma.attraction.upsert({
         where: { id: attr.id },
-        update: {},
+        update: existingAttr && !existingAttr.imageId ? { imageId: attr.imageId } : {},
         create: {
           id: attr.id,
           name: attr.name,
           distanceKm: attr.distanceKm,
           driveTimeLabel: attr.driveTimeLabel,
           description: attr.description,
+          imageId: attr.imageId,
           sortOrder: attr.sortOrder,
           isPublished: attr.isPublished,
+        },
+      });
+    }
+
+    for (const item of data.galleryItems) {
+      await prisma.galleryItem.upsert({
+        where: { id: item.id },
+        update: {},
+        create: {
+          id: item.id,
+          mediaAssetId: item.mediaAssetId,
+          category: item.category,
+          caption: item.caption,
+          sortOrder: item.sortOrder,
+          isFeatured: item.isFeatured,
+          isPublished: item.isPublished,
         },
       });
     }

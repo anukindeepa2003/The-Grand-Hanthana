@@ -282,6 +282,44 @@ describe('Verified Grand Hanthana Seed Data Builder', () => {
     expect(scopes).toEqual(new Set(['HOME', 'BOOKING', 'CONTACT']));
   });
 
+  it('produces complete real MediaAssets, GalleryItems, and links every Room, Experience, and Attraction to valid MediaAssets', () => {
+    const {
+      mediaAssets,
+      galleryItems,
+      siteSetting,
+      roomCategories,
+      experiences,
+      attractions,
+    } = buildSeedData();
+
+    expect(mediaAssets.length).toBeGreaterThanOrEqual(15);
+    const mediaIds = new Set(mediaAssets.map((m) => m.id));
+    expect(mediaIds.size).toBe(mediaAssets.length);
+    expect(siteSetting.defaultOgImageId).toBeTruthy();
+    expect(mediaIds.has(siteSetting.defaultOgImageId!)).toBe(true);
+
+    for (const cat of roomCategories) {
+      expect(mediaIds.has(cat.featuredImageId)).toBe(true);
+      expect(cat.galleryImageIds.length).toBeGreaterThanOrEqual(4);
+      for (const id of cat.galleryImageIds) {
+        expect(mediaIds.has(id)).toBe(true);
+      }
+    }
+
+    for (const exp of experiences) {
+      expect(mediaIds.has(exp.heroImageId)).toBe(true);
+    }
+
+    for (const attr of attractions) {
+      expect(mediaIds.has(attr.imageId)).toBe(true);
+    }
+
+    expect(galleryItems.length).toBeGreaterThanOrEqual(13);
+    for (const item of galleryItems) {
+      expect(mediaIds.has(item.mediaAssetId)).toBe(true);
+    }
+  });
+
   it('produces all 10 CmsPages whose sections validate cleanly against @hanthana/shared CmsSectionSchemas', () => {
     const { cmsPages } = buildSeedData();
 

@@ -8,14 +8,18 @@ import type { PublicGalleryItem } from '@/lib/types';
 const CATEGORIES = ['ALL', 'PROPERTY', 'ROOMS', 'DINING', 'SURROUNDINGS'] as const;
 
 const FALLBACK_GALLERY: Array<{ id: string; category: string; caption: string; src: string }> = [
-  { id: 'f1', category: 'PROPERTY', caption: 'Hanthana Mountain Sanctuary', src: '/images/seed/hero-hanthana.webp' },
-  { id: 'f2', category: 'ROOMS', caption: 'Grand Deluxe Family Suite', src: '/images/seed/room-1.webp' },
-  { id: 'f3', category: 'ROOMS', caption: 'Deluxe Double Room', src: '/images/seed/room-2.webp' },
-  { id: 'f4', category: 'DINING', caption: 'Artisanal Ceylon Tea Table', src: '/images/seed/dining-tea.webp' },
-  { id: 'f5', category: 'SURROUNDINGS', caption: 'Dunumadalawa Cloud Forest', src: '/images/seed/outside-canopy.webp' },
-  { id: 'f6', category: 'PROPERTY', caption: 'Panoramic Sanctuary Deck', src: '/images/seed/outside-terrace.webp' },
-  { id: 'f7', category: 'DINING', caption: 'Colonial Private Dining', src: '/images/seed/dining-table.webp' },
-  { id: 'f8', category: 'SURROUNDINGS', caption: 'Seven Peaks of Hanthana', src: '/images/seed/outside-ridge.webp' },
+  { id: 'f1', category: 'PROPERTY', caption: 'Morning Light Across Hanthana Tea Hills', src: '/images/seed/hero-hanthana.webp' },
+  { id: 'f2', category: 'ROOMS', caption: 'Grand Deluxe Family Suite & Soaking Bath', src: '/images/seed/room-1.webp' },
+  { id: 'f3', category: 'ROOMS', caption: 'Deluxe Double Room Sunrise Balcony', src: '/images/seed/room-2.webp' },
+  { id: 'f4', category: 'DINING', caption: 'Candlelit Private Terrace Dining', src: '/images/seed/dining-table.webp' },
+  { id: 'f5', category: 'PROPERTY', caption: 'Colonial Lounge & Kandyan Hospitality', src: '/images/seed/about-story.webp' },
+  { id: 'f6', category: 'ROOMS', caption: 'Standard Family Room Forest View', src: '/images/seed/room-4.webp' },
+  { id: 'f7', category: 'ROOMS', caption: 'Twin Brown Room Teak Interiors', src: '/images/seed/room-5.webp' },
+  { id: 'f8', category: 'DINING', caption: 'Single-Estate Ceylon Tea Harvest', src: '/images/seed/hanthana-tea-harvest.webp' },
+  { id: 'f9', category: 'SURROUNDINGS', caption: 'Sunburst Over Hanthana Valley Mist', src: '/images/seed/hanthana-valley-sunrise.webp' },
+  { id: 'f10', category: 'SURROUNDINGS', caption: 'Sri Dalada Maligawa & Kandy Lake', src: '/images/seed/kandy-temple.webp' },
+  { id: 'f11', category: 'SURROUNDINGS', caption: 'Traditional Kandyan Cultural Dance', src: '/images/seed/kandy-dancer.webp' },
+  { id: 'f12', category: 'SURROUNDINGS', caption: 'Ceremonial Highland Tusker Heritage', src: '/images/seed/kandy-tusker.webp' },
 ];
 
 export function GalleryGrid({ items }: { items: PublicGalleryItem[] }) {

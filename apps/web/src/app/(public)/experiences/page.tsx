@@ -43,33 +43,43 @@ export default async function ExperiencesPage() {
       {/* Numbered Editorial List (Atheria /experiences/ signature) */}
       <section className="container-wide py-20">
         <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
-          {experiences.map((exp, idx) => (
-            <Link
-              key={exp.id}
-              href={`/experiences/${exp.slug}`}
-              className="group grid gap-6 py-8 transition hover:bg-[var(--surface-raised)]/60 md:grid-cols-12 md:items-center md:px-4"
-            >
-              <span className="font-display text-3xl text-[var(--ink-muted)] md:col-span-1">
-                {String(idx + 1).padStart(2, '0')}
-              </span>
-              <div className="space-y-1.5 md:col-span-6">
-                <p className="text-eyebrow text-[var(--accent-primary)]">{exp.category}</p>
-                <h2 className="font-display text-3xl font-normal group-hover:text-[var(--accent-primary)]">
-                  {exp.title}
-                </h2>
-                <p className="text-sm text-[var(--ink-muted)]">{exp.summary}</p>
-              </div>
-              <div className="flex items-center justify-between gap-4 md:col-span-5 md:justify-end">
-                <div className="text-xs text-[var(--ink-muted)] md:text-right">
-                  {exp.durationLabel && <p className="font-semibold">{exp.durationLabel}</p>}
-                  {exp.priceNote && <p>{exp.priceNote}</p>}
-                </div>
-                <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border-subtle)] transition group-hover:bg-[var(--surface-inverse)] group-hover:text-[var(--surface-canvas)]">
-                  <ArrowRight className="h-4 w-4" />
+          {experiences.map((exp, idx) => {
+            const expImg = exp.heroImage?.storagePath || '/images/seed/experiences-hero.webp';
+            return (
+              <Link
+                key={exp.id}
+                href={`/experiences/${exp.slug}`}
+                className="group grid gap-6 py-8 transition hover:bg-[var(--surface-raised)]/60 md:grid-cols-12 md:items-center md:px-4"
+              >
+                <span className="font-display text-3xl text-[var(--ink-muted)] md:col-span-1">
+                  {String(idx + 1).padStart(2, '0')}
                 </span>
-              </div>
-            </Link>
-          ))}
+                <div className="overflow-hidden rounded-[14px] md:col-span-3">
+                  <img
+                    src={expImg}
+                    alt={exp.heroImage?.altText || exp.title}
+                    className="h-44 w-full object-cover transition duration-500 group-hover:scale-105 md:h-32"
+                  />
+                </div>
+                <div className="space-y-1.5 md:col-span-5">
+                  <p className="text-eyebrow text-[var(--accent-primary)]">{exp.category}</p>
+                  <h2 className="font-display text-3xl font-normal group-hover:text-[var(--accent-primary)]">
+                    {exp.title}
+                  </h2>
+                  <p className="text-sm text-[var(--ink-muted)]">{exp.summary}</p>
+                </div>
+                <div className="flex items-center justify-between gap-4 md:col-span-3 md:justify-end">
+                  <div className="text-xs text-[var(--ink-muted)] md:text-right">
+                    {exp.durationLabel && <p className="font-semibold">{exp.durationLabel}</p>}
+                    {exp.priceNote && <p>{exp.priceNote}</p>}
+                  </div>
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--border-subtle)] transition group-hover:bg-[var(--surface-inverse)] group-hover:text-[var(--surface-canvas)]">
+                    <ArrowRight className="h-4 w-4" />
+                  </span>
+                </div>
+              </Link>
+            );
+          })}
         </div>
       </section>
 
@@ -86,23 +96,34 @@ export default async function ExperiencesPage() {
               {attractions.map((att, idx) => (
                 <div
                   key={att.id}
-                  className="rounded-[16px] border border-white/15 bg-white/5 p-6"
+                  className="overflow-hidden rounded-[16px] border border-white/15 bg-white/5"
                 >
-                  <div className="flex items-center justify-between text-xs text-[var(--accent-on-dark)]">
-                    <span className="font-semibold">{String(idx + 1).padStart(2, '0')}</span>
-                    <span className="inline-flex items-center gap-1">
-                      <MapPin className="h-3.5 w-3.5" /> {att.distanceKm} km
-                    </span>
-                  </div>
-                  <h3 className="font-display mt-3 text-2xl font-normal">{att.name}</h3>
-                  <p className="mt-2 text-xs text-[var(--ink-inverse-muted)]">
-                    {att.description}
-                  </p>
-                  {att.driveTimeLabel && (
-                    <p className="mt-4 inline-flex items-center gap-1.5 text-[11px] text-[var(--accent-on-dark)] uppercase">
-                      <Compass className="h-3.5 w-3.5" /> {att.driveTimeLabel}
-                    </p>
+                  {att.image?.storagePath && (
+                    <div className="h-40 overflow-hidden">
+                      <img
+                        src={att.image.storagePath}
+                        alt={att.image.altText || att.name}
+                        className="h-full w-full object-cover transition duration-500 hover:scale-105"
+                      />
+                    </div>
                   )}
+                  <div className="p-6">
+                    <div className="flex items-center justify-between text-xs text-[var(--accent-on-dark)]">
+                      <span className="font-semibold">{String(idx + 1).padStart(2, '0')}</span>
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin className="h-3.5 w-3.5" /> {att.distanceKm} km
+                      </span>
+                    </div>
+                    <h3 className="font-display mt-3 text-2xl font-normal">{att.name}</h3>
+                    <p className="mt-2 text-xs text-[var(--ink-inverse-muted)]">
+                      {att.description}
+                    </p>
+                    {att.driveTimeLabel && (
+                      <p className="mt-4 inline-flex items-center gap-1.5 text-[11px] text-[var(--accent-on-dark)] uppercase">
+                        <Compass className="h-3.5 w-3.5" /> {att.driveTimeLabel}
+                      </p>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>

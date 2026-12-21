@@ -87,6 +87,29 @@ export interface SeedRoomUnit {
   exportToken: string;
 }
 
+export interface SeedMediaAsset {
+  id: string;
+  originalFilename: string;
+  storagePath: string;
+  thumbPath: string;
+  mediumPath: string;
+  mimeType: string;
+  width: number;
+  height: number;
+  sizeBytes: number;
+  altText: string;
+}
+
+export interface SeedGalleryItem {
+  id: string;
+  mediaAssetId: string;
+  category: 'PROPERTY' | 'ROOMS' | 'DINING' | 'SURROUNDINGS';
+  caption: string;
+  sortOrder: number;
+  isFeatured: boolean;
+  isPublished: boolean;
+}
+
 export interface SeedRoomCategory {
   slug: string;
   name: string;
@@ -110,6 +133,8 @@ export interface SeedRoomCategory {
   localDefaultMealPlanCode: 'RO' | 'BB' | 'HB' | 'FB';
   bookingComUrl: string;
   otaToggleEnabled: boolean;
+  featuredImageId: string;
+  galleryImageIds: string[];
   sortOrder: number;
   isPublished: boolean;
   metaTitle: string;
@@ -141,6 +166,8 @@ export interface SeedExperience {
   descriptionMarkdown: string;
   durationLabel: string;
   priceNote: string;
+  heroImageId: string;
+  galleryImageIds: string[];
   sortOrder: number;
   isPublished: boolean;
   metaTitle: string;
@@ -153,6 +180,7 @@ export interface SeedAttraction {
   distanceKm: number;
   driveTimeLabel: string;
   description: string;
+  imageId: string;
   sortOrder: number;
   isPublished: boolean;
 }
@@ -193,6 +221,8 @@ export interface SeedCmsPage {
 }
 
 export interface VerifiedSeedData {
+  mediaAssets: SeedMediaAsset[];
+  galleryItems: SeedGalleryItem[];
   siteSetting: SeedSiteSetting;
   mealPlans: SeedMealPlan[];
   roomCategories: SeedRoomCategory[];
@@ -228,6 +258,327 @@ function makeSection<K extends CmsSectionKey>(
 }
 
 export function buildSeedData(): VerifiedSeedData {
+  const MEDIA = {
+    heroHanthana: seedUuid(4, 1),
+    aboutHero: seedUuid(4, 2),
+    hospitality: seedUuid(4, 3),
+    roomGrand: seedUuid(4, 4),
+    roomDeluxe: seedUuid(4, 5),
+    roomSuperior: seedUuid(4, 6),
+    roomFamily: seedUuid(4, 7),
+    roomTwinBrown: seedUuid(4, 8),
+    roomTwinNonView: seedUuid(4, 9),
+    valleySunrise: seedUuid(4, 10),
+    kandyDancer: seedUuid(4, 11),
+    kandyTusker: seedUuid(4, 12),
+    kandyTemple: seedUuid(4, 13),
+    teaHarvest: seedUuid(4, 14),
+    terraceDining: seedUuid(4, 15),
+  } as const;
+
+  const mediaAssets: SeedMediaAsset[] = [
+    {
+      id: MEDIA.heroHanthana,
+      originalFilename: 'hero-mountain.jpg',
+      storagePath: '/images/seed/hero-hanthana.webp',
+      mediumPath: '/images/seed/hero-hanthana.webp',
+      thumbPath: '/images/seed/hero-hanthana.webp',
+      mimeType: 'image/webp',
+      width: 1024,
+      height: 768,
+      sizeBytes: 149918,
+      altText: 'Golden sunrise over emerald Ceylon tea estates and misty Hanthana peaks',
+    },
+    {
+      id: MEDIA.aboutHero,
+      originalFilename: 'about-hero.jpg',
+      storagePath: '/images/seed/about-hero.webp',
+      mediumPath: '/images/seed/about-hero.webp',
+      thumbPath: '/images/seed/about-hero.webp',
+      mimeType: 'image/webp',
+      width: 1024,
+      height: 720,
+      sizeBytes: 70466,
+      altText: 'Sea of morning clouds drifting over Hanthana mountains above Kandy',
+    },
+    {
+      id: MEDIA.hospitality,
+      originalFilename: 'hospitality.jpg',
+      storagePath: '/images/seed/about-story.webp',
+      mediumPath: '/images/seed/about-story.webp',
+      thumbPath: '/images/seed/about-story.webp',
+      mimeType: 'image/webp',
+      width: 1024,
+      height: 768,
+      sizeBytes: 97172,
+      altText: 'Warm colonial timber lounge and Kandyan hospitality at The Grand Hanthana',
+    },
+    {
+      id: MEDIA.roomGrand,
+      originalFilename: 'room-grand.jpg',
+      storagePath: '/images/seed/room-1.webp',
+      mediumPath: '/images/seed/room-1.webp',
+      thumbPath: '/images/seed/room-1.webp',
+      mimeType: 'image/webp',
+      width: 1024,
+      height: 740,
+      sizeBytes: 75652,
+      altText: 'Grand Deluxe Family Suite with timber beams, soaking tub, and panoramic balcony',
+    },
+    {
+      id: MEDIA.roomDeluxe,
+      originalFilename: 'room-deluxe.jpg',
+      storagePath: '/images/seed/room-2.webp',
+      mediumPath: '/images/seed/room-2.webp',
+      thumbPath: '/images/seed/room-2.webp',
+      mimeType: 'image/webp',
+      width: 1024,
+      height: 740,
+      sizeBytes: 88444,
+      altText: 'Deluxe Double Room opening onto a misty sunrise mountain balcony',
+    },
+    {
+      id: MEDIA.roomSuperior,
+      originalFilename: 'room-superior.jpg',
+      storagePath: '/images/seed/room-3.webp',
+      mediumPath: '/images/seed/room-3.webp',
+      thumbPath: '/images/seed/room-3.webp',
+      mimeType: 'image/webp',
+      width: 1024,
+      height: 768,
+      sizeBytes: 60594,
+      altText: 'Superior Double Room bathed in morning light with crisp linens and teak accents',
+    },
+    {
+      id: MEDIA.roomFamily,
+      originalFilename: 'room-family.jpg',
+      storagePath: '/images/seed/room-4.webp',
+      mediumPath: '/images/seed/room-4.webp',
+      thumbPath: '/images/seed/room-4.webp',
+      mimeType: 'image/webp',
+      width: 1024,
+      height: 740,
+      sizeBytes: 91396,
+      altText: 'Standard Family Room with multiple beds, lounge sofa, and forest-edge terrace',
+    },
+    {
+      id: MEDIA.roomTwinBrown,
+      originalFilename: 'room-twin.jpg',
+      storagePath: '/images/seed/room-5.webp',
+      mediumPath: '/images/seed/room-5.webp',
+      thumbPath: '/images/seed/room-5.webp',
+      mimeType: 'image/webp',
+      width: 1024,
+      height: 740,
+      sizeBytes: 93526,
+      altText: 'Twin Brown Room with Sri Lankan teak beds and misty hill views',
+    },
+    {
+      id: MEDIA.roomTwinNonView,
+      originalFilename: 'room-twin-interior.jpg',
+      storagePath: '/images/seed/room-6.webp',
+      mediumPath: '/images/seed/room-6.webp',
+      thumbPath: '/images/seed/room-6.webp',
+      mimeType: 'image/webp',
+      width: 1024,
+      height: 768,
+      sizeBytes: 67588,
+      altText: 'Twin Non-View Room featuring warm teak twin beds and serene interior calm',
+    },
+    {
+      id: MEDIA.valleySunrise,
+      originalFilename: 'gallery-1.jpg',
+      storagePath: '/images/seed/hanthana-valley-sunrise.webp',
+      mediumPath: '/images/seed/hanthana-valley-sunrise.webp',
+      thumbPath: '/images/seed/hanthana-valley-sunrise.webp',
+      mimeType: 'image/webp',
+      width: 1024,
+      height: 768,
+      sizeBytes: 136088,
+      altText: 'Golden sunrise sunburst piercing morning mist across the Hanthana tea valley',
+    },
+    {
+      id: MEDIA.kandyDancer,
+      originalFilename: 'gallery-2.jpg',
+      storagePath: '/images/seed/kandy-dancer.webp',
+      mediumPath: '/images/seed/kandy-dancer.webp',
+      thumbPath: '/images/seed/kandy-dancer.webp',
+      mimeType: 'image/webp',
+      width: 1024,
+      height: 768,
+      sizeBytes: 104022,
+      altText: 'Traditional Kandyan Ves dancer in ceremonial silver and gold regalia',
+    },
+    {
+      id: MEDIA.kandyTusker,
+      originalFilename: 'gallery-3.jpg',
+      storagePath: '/images/seed/kandy-tusker.webp',
+      mediumPath: '/images/seed/kandy-tusker.webp',
+      thumbPath: '/images/seed/kandy-tusker.webp',
+      mimeType: 'image/webp',
+      width: 1024,
+      height: 768,
+      sizeBytes: 178822,
+      altText: 'Majestic Sri Lankan ceremonial tusker amidst misty highland greenery',
+    },
+    {
+      id: MEDIA.kandyTemple,
+      originalFilename: 'gallery-4.jpg',
+      storagePath: '/images/seed/kandy-temple.webp',
+      mediumPath: '/images/seed/kandy-temple.webp',
+      thumbPath: '/images/seed/kandy-temple.webp',
+      mimeType: 'image/webp',
+      width: 1024,
+      height: 768,
+      sizeBytes: 84528,
+      altText: 'Illuminated Sri Dalada Maligawa (Temple of the Sacred Tooth Relic) reflected in Kandy Lake',
+    },
+    {
+      id: MEDIA.teaHarvest,
+      originalFilename: 'gallery-5.jpg',
+      storagePath: '/images/seed/hanthana-tea-harvest.webp',
+      mediumPath: '/images/seed/hanthana-tea-harvest.webp',
+      thumbPath: '/images/seed/hanthana-tea-harvest.webp',
+      mimeType: 'image/webp',
+      width: 1024,
+      height: 768,
+      sizeBytes: 165156,
+      altText: 'Ceylon tea pluckers harvesting fresh leaves along misty Hanthana slopes',
+    },
+    {
+      id: MEDIA.terraceDining,
+      originalFilename: 'gallery-6.jpg',
+      storagePath: '/images/seed/dining-table.webp',
+      mediumPath: '/images/seed/dining-table.webp',
+      thumbPath: '/images/seed/dining-table.webp',
+      mimeType: 'image/webp',
+      width: 1024,
+      height: 720,
+      sizeBytes: 65640,
+      altText: 'Candlelit terrace dining table with Sri Lankan cuisine overlooking misty Hanthana hills',
+    },
+  ];
+
+  const galleryItems: SeedGalleryItem[] = [
+    {
+      id: seedUuid(5, 1),
+      mediaAssetId: MEDIA.heroHanthana,
+      category: 'PROPERTY',
+      caption: 'Morning Light Across the Hanthana Tea Hills',
+      sortOrder: 1,
+      isFeatured: true,
+      isPublished: true,
+    },
+    {
+      id: seedUuid(5, 2),
+      mediaAssetId: MEDIA.roomGrand,
+      category: 'ROOMS',
+      caption: 'Grand Deluxe Family Suite & Mountain Soaking Bath',
+      sortOrder: 2,
+      isFeatured: true,
+      isPublished: true,
+    },
+    {
+      id: seedUuid(5, 3),
+      mediaAssetId: MEDIA.roomDeluxe,
+      category: 'ROOMS',
+      caption: 'Deluxe Double Room Sunrise Balcony',
+      sortOrder: 3,
+      isFeatured: true,
+      isPublished: true,
+    },
+    {
+      id: seedUuid(5, 4),
+      mediaAssetId: MEDIA.terraceDining,
+      category: 'DINING',
+      caption: 'Candlelit Private Terrace Dining Overlooking Hanthana',
+      sortOrder: 4,
+      isFeatured: true,
+      isPublished: true,
+    },
+    {
+      id: seedUuid(5, 5),
+      mediaAssetId: MEDIA.hospitality,
+      category: 'PROPERTY',
+      caption: 'Colonial Lounge & Warm Kandyan Welcome',
+      sortOrder: 5,
+      isFeatured: true,
+      isPublished: true,
+    },
+    {
+      id: seedUuid(5, 6),
+      mediaAssetId: MEDIA.roomFamily,
+      category: 'ROOMS',
+      caption: 'Standard Family Room Forest-Edge Sanctuary',
+      sortOrder: 6,
+      isFeatured: false,
+      isPublished: true,
+    },
+    {
+      id: seedUuid(5, 7),
+      mediaAssetId: MEDIA.roomTwinBrown,
+      category: 'ROOMS',
+      caption: 'Twin Brown Room Handcrafted Teak Interiors',
+      sortOrder: 7,
+      isFeatured: false,
+      isPublished: true,
+    },
+    {
+      id: seedUuid(5, 8),
+      mediaAssetId: MEDIA.teaHarvest,
+      category: 'DINING',
+      caption: 'Single-Estate Ceylon Tea Harvest in Hanthana',
+      sortOrder: 8,
+      isFeatured: true,
+      isPublished: true,
+    },
+    {
+      id: seedUuid(5, 9),
+      mediaAssetId: MEDIA.aboutHero,
+      category: 'PROPERTY',
+      caption: 'Above the Sea of Clouds at 2,500 ft',
+      sortOrder: 9,
+      isFeatured: false,
+      isPublished: true,
+    },
+    {
+      id: seedUuid(5, 10),
+      mediaAssetId: MEDIA.valleySunrise,
+      category: 'SURROUNDINGS',
+      caption: 'Sunburst Through the Dunumadalawa Valley Mist',
+      sortOrder: 10,
+      isFeatured: true,
+      isPublished: true,
+    },
+    {
+      id: seedUuid(5, 11),
+      mediaAssetId: MEDIA.kandyTemple,
+      category: 'SURROUNDINGS',
+      caption: 'Sri Dalada Maligawa & Kandy Lake at Twilight (15 min)',
+      sortOrder: 11,
+      isFeatured: true,
+      isPublished: true,
+    },
+    {
+      id: seedUuid(5, 12),
+      mediaAssetId: MEDIA.kandyDancer,
+      category: 'SURROUNDINGS',
+      caption: 'Living Kandyan Cultural Dance Heritage',
+      sortOrder: 12,
+      isFeatured: false,
+      isPublished: true,
+    },
+    {
+      id: seedUuid(5, 13),
+      mediaAssetId: MEDIA.kandyTusker,
+      category: 'SURROUNDINGS',
+      caption: 'Ceremonial Highland Heritage of Kandy',
+      sortOrder: 13,
+      isFeatured: false,
+      isPublished: true,
+    },
+  ];
+
   const siteSetting: SeedSiteSetting = {
     id: 'default',
     propertyName: 'The Grand Hanthana',
@@ -343,7 +694,7 @@ export function buildSeedData(): VerifiedSeedData {
       'The Grand Hanthana | Luxury Boutique Hilltop Hotel in Kandy, Sri Lanka',
     defaultMetaDescription:
       'Perched at 2,500 ft in the misty Hanthana hills overlooking Kandy, The Grand Hanthana offers serene rooms, Ceylon hospitality, and direct reservations with zero booking fees.',
-    defaultOgImageId: null,
+    defaultOgImageId: MEDIA.heroHanthana,
     ga4MeasurementId: null,
     gscVerificationToken: null,
   };
@@ -440,6 +791,13 @@ export function buildSeedData(): VerifiedSeedData {
       localDefaultMealPlanCode: 'RO',
       bookingComUrl: propertyBookingUrl,
       otaToggleEnabled: true,
+      featuredImageId: MEDIA.roomGrand,
+      galleryImageIds: [
+        MEDIA.terraceDining,
+        MEDIA.heroHanthana,
+        MEDIA.hospitality,
+        MEDIA.aboutHero,
+      ],
       sortOrder: 1,
       isPublished: true,
       metaTitle: 'Grand Deluxe Family Suite | The Grand Hanthana Kandy',
@@ -494,6 +852,13 @@ export function buildSeedData(): VerifiedSeedData {
       localDefaultMealPlanCode: 'RO',
       bookingComUrl: propertyBookingUrl,
       otaToggleEnabled: true,
+      featuredImageId: MEDIA.roomDeluxe,
+      galleryImageIds: [
+        MEDIA.valleySunrise,
+        MEDIA.terraceDining,
+        MEDIA.teaHarvest,
+        MEDIA.hospitality,
+      ],
       sortOrder: 2,
       isPublished: true,
       metaTitle: 'Deluxe Double Room | The Grand Hanthana Kandy',
@@ -543,6 +908,13 @@ export function buildSeedData(): VerifiedSeedData {
       localDefaultMealPlanCode: 'RO',
       bookingComUrl: propertyBookingUrl,
       otaToggleEnabled: true,
+      featuredImageId: MEDIA.roomSuperior,
+      galleryImageIds: [
+        MEDIA.hospitality,
+        MEDIA.teaHarvest,
+        MEDIA.valleySunrise,
+        MEDIA.terraceDining,
+      ],
       sortOrder: 3,
       isPublished: true,
       metaTitle: 'Superior Double Room | The Grand Hanthana Kandy',
@@ -597,6 +969,13 @@ export function buildSeedData(): VerifiedSeedData {
       localDefaultMealPlanCode: 'RO',
       bookingComUrl: propertyBookingUrl,
       otaToggleEnabled: true,
+      featuredImageId: MEDIA.roomFamily,
+      galleryImageIds: [
+        MEDIA.heroHanthana,
+        MEDIA.terraceDining,
+        MEDIA.hospitality,
+        MEDIA.kandyTemple,
+      ],
       sortOrder: 4,
       isPublished: true,
       metaTitle: 'Standard Family Room | The Grand Hanthana Kandy',
@@ -647,6 +1026,13 @@ export function buildSeedData(): VerifiedSeedData {
       localDefaultMealPlanCode: 'RO',
       bookingComUrl: propertyBookingUrl,
       otaToggleEnabled: true,
+      featuredImageId: MEDIA.roomTwinBrown,
+      galleryImageIds: [
+        MEDIA.valleySunrise,
+        MEDIA.teaHarvest,
+        MEDIA.terraceDining,
+        MEDIA.aboutHero,
+      ],
       sortOrder: 5,
       isPublished: true,
       metaTitle: 'Twin Brown Room | The Grand Hanthana Kandy',
@@ -696,6 +1082,13 @@ export function buildSeedData(): VerifiedSeedData {
       localDefaultMealPlanCode: 'RO',
       bookingComUrl: propertyBookingUrl,
       otaToggleEnabled: true,
+      featuredImageId: MEDIA.roomTwinNonView,
+      galleryImageIds: [
+        MEDIA.hospitality,
+        MEDIA.terraceDining,
+        MEDIA.heroHanthana,
+        MEDIA.teaHarvest,
+      ],
       sortOrder: 6,
       isPublished: true,
       metaTitle: 'Twin Non-View Room | The Grand Hanthana Kandy',
@@ -797,6 +1190,8 @@ export function buildSeedData(): VerifiedSeedData {
       ].join('\n'),
       durationLabel: 'Daily 07:00 – 22:00',
       priceNote: 'Included with BB / HB / FB plans or à la carte',
+      heroImageId: MEDIA.terraceDining,
+      galleryImageIds: [MEDIA.teaHarvest, MEDIA.hospitality],
       sortOrder: 1,
       isPublished: true,
       metaTitle: 'Mist Terrace & Ceylon Table | The Grand Hanthana',
@@ -819,6 +1214,8 @@ export function buildSeedData(): VerifiedSeedData {
       ].join('\n'),
       durationLabel: 'Daily 10:00 – 20:00',
       priceNote: 'Complimentary welcome pour · Tastings on request',
+      heroImageId: MEDIA.teaHarvest,
+      galleryImageIds: [MEDIA.hospitality, MEDIA.heroHanthana],
       sortOrder: 2,
       isPublished: true,
       metaTitle: 'Single-Estate Ceylon Tea Lounge | The Grand Hanthana',
@@ -842,6 +1239,8 @@ export function buildSeedData(): VerifiedSeedData {
       ].join('\n'),
       durationLabel: '3–4 Hours (05:45 Departure)',
       priceNote: 'USD 20 / LKR 5,000 per guest',
+      heroImageId: MEDIA.valleySunrise,
+      galleryImageIds: [MEDIA.heroHanthana, MEDIA.aboutHero],
       sortOrder: 3,
       isPublished: true,
       metaTitle: 'Hanthana Sunrise Ridge Trek | The Grand Hanthana',
@@ -864,6 +1263,8 @@ export function buildSeedData(): VerifiedSeedData {
       ].join('\n'),
       durationLabel: '2 Hours (Morning)',
       priceNote: 'Entry permit arranged on request',
+      heroImageId: MEDIA.aboutHero,
+      galleryImageIds: [MEDIA.valleySunrise, MEDIA.teaHarvest],
       sortOrder: 4,
       isPublished: true,
       metaTitle: 'Dunumadalawa Forest Walk | The Grand Hanthana',
@@ -887,6 +1288,8 @@ export function buildSeedData(): VerifiedSeedData {
       ].join('\n'),
       durationLabel: 'Half Day (4–5 Hours)',
       priceNote: 'Custom vehicle rates via Concierge',
+      heroImageId: MEDIA.kandyTemple,
+      galleryImageIds: [MEDIA.kandyDancer, MEDIA.kandyTusker],
       sortOrder: 5,
       isPublished: true,
       metaTitle: 'Sacred Kandy & Botanical Gardens Tour | The Grand Hanthana',
@@ -903,6 +1306,7 @@ export function buildSeedData(): VerifiedSeedData {
       driveTimeLabel: '2 min drive / 7 min walk',
       description:
         'Lush protected cloud-forest watershed reserve bordering the property, prized for quiet trails and endemic birdlife.',
+      imageId: MEDIA.aboutHero,
       sortOrder: 1,
       isPublished: true,
     },
@@ -913,6 +1317,7 @@ export function buildSeedData(): VerifiedSeedData {
       driveTimeLabel: '7 min drive',
       description:
         'Housed in the historic 1925 Hantana Tea Factory with vintage machinery, heritage stories, and tasting rooms.',
+      imageId: MEDIA.teaHarvest,
       sortOrder: 2,
       isPublished: true,
     },
@@ -923,6 +1328,7 @@ export function buildSeedData(): VerifiedSeedData {
       driveTimeLabel: '8 min drive',
       description:
         'Hillside aviary and nature sanctuary set amidst lush Hanthana foliage.',
+      imageId: MEDIA.valleySunrise,
       sortOrder: 3,
       isPublished: true,
     },
@@ -933,6 +1339,7 @@ export function buildSeedData(): VerifiedSeedData {
       driveTimeLabel: '14 min drive',
       description:
         'Serene hilltop stupa commanding sweeping vistas across Kandy valley and surrounding ranges.',
+      imageId: MEDIA.heroHanthana,
       sortOrder: 4,
       isPublished: true,
     },
@@ -943,6 +1350,7 @@ export function buildSeedData(): VerifiedSeedData {
       driveTimeLabel: '15 min drive',
       description:
         'The UNESCO-listed Temple of the Sacred Tooth Relic, spiritual heart of Sri Lanka’s last royal kingdom.',
+      imageId: MEDIA.kandyTemple,
       sortOrder: 5,
       isPublished: true,
     },
@@ -953,6 +1361,7 @@ export function buildSeedData(): VerifiedSeedData {
       driveTimeLabel: '15 min drive',
       description:
         'Historic 1807 ornamental lake bordered by colonial facades, shaded promenades, and temple walls.',
+      imageId: MEDIA.kandyDancer,
       sortOrder: 6,
       isPublished: true,
     },
@@ -963,6 +1372,7 @@ export function buildSeedData(): VerifiedSeedData {
       driveTimeLabel: '25 min drive',
       description:
         'Iconic hilltop monastery featuring the monumental white seated Buddha overlooking Kandy city.',
+      imageId: MEDIA.kandyTusker,
       sortOrder: 7,
       isPublished: true,
     },
@@ -973,6 +1383,7 @@ export function buildSeedData(): VerifiedSeedData {
       driveTimeLabel: '28 min drive',
       description:
         'Peradeniya’s celebrated 147-acre botanical gardens renowned for palm avenues, orchids, and the Mahaweli bend.',
+      imageId: MEDIA.hospitality,
       sortOrder: 8,
       isPublished: true,
     },
@@ -1577,6 +1988,8 @@ export function buildSeedData(): VerifiedSeedData {
   ];
 
   return {
+    mediaAssets,
+    galleryItems,
     siteSetting,
     mealPlans,
     roomCategories,
