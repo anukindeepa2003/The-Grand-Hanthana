@@ -148,9 +148,15 @@ export function DarkFooter({ settings }: { settings: PublicSiteSettings }) {
         </div>
 
         {/* Hairline + Legal */}
-        <div className="han-footer-item mt-14 flex flex-col items-start justify-between gap-4 border-t border-white/15 pt-6 text-xs text-[var(--ink-inverse-muted)] sm:flex-row sm:items-center">
+        <div className="han-footer-item mt-14 flex flex-col items-start justify-between gap-3 border-t border-white/15 pt-6 text-xs text-[var(--ink-inverse-muted)] lg:flex-row lg:items-center">
           <p>
             © {new Date().getFullYear()} {settings.propertyName}. All rights reserved.
+          </p>
+          <p className="text-[var(--ink-inverse-muted)]">
+            Crafted &amp; Engineered by{' '}
+            <span className="font-medium text-[var(--surface-canvas)]">
+              Innovanex Solutions
+            </span>
           </p>
           <p>
             Check-in {settings.checkInTime} · Check-out {settings.checkOutTime} ({settings.timezone})
