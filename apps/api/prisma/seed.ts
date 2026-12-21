@@ -397,6 +397,18 @@ async function main(): Promise<void> {
               imageUrl: seedContent.imageUrl,
               imageAlt: seedContent.imageAlt,
             };
+          } else if (
+            page.slug === 'experiences' &&
+            section.sectionKey === 'hero' &&
+            cur.headlinePrimary === 'Forest trails,'
+          ) {
+            backfillContent = seedContent;
+          } else if (
+            page.slug === 'experiences' &&
+            section.sectionKey === 'pre_footer' &&
+            cur.headlinePrimary === 'Custom hikes'
+          ) {
+            backfillContent = seedContent;
           }
         }
 

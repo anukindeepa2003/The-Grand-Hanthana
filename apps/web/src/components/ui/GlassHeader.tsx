@@ -66,6 +66,7 @@ export function GlassHeader({
   const [scrolled, setScrolled] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
+  const [hoveredNav, setHoveredNav] = useState<string | null>(null);
 
   const backdropRef = useRef<HTMLDivElement>(null);
   const curtainRef = useRef<HTMLDivElement>(null);
@@ -249,7 +250,7 @@ export function GlassHeader({
         <div
           className={`glass-header mx-auto flex items-center justify-between transition-all duration-300 ${
             scrolled
-              ? 'max-w-3xl rounded-[18px] px-4 py-2.5 shadow-lg'
+              ? 'max-w-[74rem] rounded-[18px] px-4 py-2.5 shadow-lg'
               : 'max-w-[80rem] rounded-[18px] px-5 py-3 shadow-sm'
           }`}
         >
@@ -269,23 +270,37 @@ export function GlassHeader({
               </span>
             </button>
 
-            {!scrolled && (
-              <nav className="hidden items-center gap-5 lg:flex" aria-label="Primary">
-                {DESKTOP_LEFT_LINKS.map((link) => (
+            <nav
+              className="hidden items-center gap-5 lg:flex"
+              aria-label="Primary"
+              onMouseLeave={() => setHoveredNav(null)}
+            >
+              {DESKTOP_LEFT_LINKS.map((link) => {
+                const isActive = pathname === link.href || pathname.startsWith(`${link.href}/`);
+                const isBlurred = hoveredNav !== null && hoveredNav !== link.href;
+                const isHovered = hoveredNav === link.href;
+                return (
                   <Link
                     key={link.href}
                     href={link.href}
-                    className={`text-sm font-medium tracking-wide transition hover:opacity-75 ${
-                      pathname === link.href
+                    onMouseEnter={() => setHoveredNav(link.href)}
+                    onFocus={() => setHoveredNav(link.href)}
+                    onBlur={() => setHoveredNav(null)}
+                    className={`text-sm font-medium tracking-wide transition-all duration-300 ease-out ${
+                      isBlurred
+                        ? 'opacity-40 blur-[2.5px]'
+                        : 'opacity-100 blur-0'
+                    } ${
+                      isHovered || isActive
                         ? 'text-[var(--accent-primary)]'
                         : 'text-[var(--surface-inverse)]'
                     }`}
                   >
                     {link.label}
                   </Link>
-                ))}
-              </nav>
-            )}
+                );
+              })}
+            </nav>
           </div>
 
           {/* Center: Editorial Serif Wordmark */}
@@ -298,24 +313,38 @@ export function GlassHeader({
 
           {/* Right: Links + Rate Tier + Dark Pill CTA */}
           <div className="flex items-center gap-4">
-            {!scrolled && (
-              <nav className="hidden items-center gap-5 lg:flex" aria-label="Secondary">
-                {DESKTOP_RIGHT_LINKS.map((link) => (
+            <nav
+              className="hidden items-center gap-5 lg:flex"
+              aria-label="Secondary"
+              onMouseLeave={() => setHoveredNav(null)}
+            >
+              {DESKTOP_RIGHT_LINKS.map((link) => {
+                const isActive = pathname === link.href;
+                const isBlurred = hoveredNav !== null && hoveredNav !== link.href;
+                const isHovered = hoveredNav === link.href;
+                return (
                   <Link
                     key={link.href}
                     href={link.href}
-                    className={`text-sm font-medium tracking-wide transition hover:opacity-75 ${
-                      pathname === link.href
+                    onMouseEnter={() => setHoveredNav(link.href)}
+                    onFocus={() => setHoveredNav(link.href)}
+                    onBlur={() => setHoveredNav(null)}
+                    className={`text-sm font-medium tracking-wide transition-all duration-300 ease-out ${
+                      isBlurred
+                        ? 'opacity-40 blur-[2.5px]'
+                        : 'opacity-100 blur-0'
+                    } ${
+                      isHovered || isActive
                         ? 'text-[var(--accent-primary)]'
                         : 'text-[var(--surface-inverse)]'
                     }`}
                   >
                     {link.label}
                   </Link>
-                ))}
-                <RateTierSwitcher compact />
-              </nav>
-            )}
+                );
+              })}
+              <RateTierSwitcher compact />
+            </nav>
 
             <Link
               href="/book"
