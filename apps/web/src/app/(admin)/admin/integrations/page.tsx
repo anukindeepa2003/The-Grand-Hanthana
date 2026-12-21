@@ -7,13 +7,13 @@ import { useAdminUser } from '@/components/admin/AdminAuthProvider';
 import { PortalModal } from '@/components/ui/PortalModal';
 
 interface IcalFeedOverview {
-  units: Array<{
+  items: Array<{
     id: string;
     unitCode: string;
     displayName: string;
     category: { name: string };
-    icalExportFeeds: Array<{ id: string; channelLabel: string; exportToken: string }>;
-    icalImportFeeds: Array<{
+    exportFeeds: Array<{ id: string; channelLabel: string; exportToken: string }>;
+    importFeeds: Array<{
       id: string;
       channelName: string;
       label: string;
@@ -55,7 +55,7 @@ export default function AdminIntegrationsPage() {
   const load = useCallback(async () => {
     const icalRes = await adminFetch<IcalFeedOverview>('/admin/ical/feeds');
     setIcalData(icalRes);
-    if (!importUnitId && icalRes.units?.[0]) setImportUnitId(icalRes.units[0].id);
+    if (!importUnitId && icalRes.items?.[0]) setImportUnitId(icalRes.items[0].id);
     if (isOwner) {
       const kRes = await adminFetch<{ items: ApiKeyItem[] }>('/admin/integrations/api-keys');
       setApiKeys(kRes.items ?? []);
@@ -139,7 +139,7 @@ export default function AdminIntegrationsPage() {
       <section className="space-y-4">
         <h2 className="font-display text-2xl">Two-Way iCal Feeds by Room Unit</h2>
         <div className="space-y-3">
-          {(icalData?.units ?? []).map((u) => (
+          {(icalData?.items ?? []).map((u) => (
             <div
               key={u.id}
               className="space-y-3 rounded-[16px] border border-[var(--border-subtle)] bg-[var(--surface-raised)] p-4 text-xs"
@@ -148,7 +148,7 @@ export default function AdminIntegrationsPage() {
                 {u.unitCode} — {u.category.name}
               </p>
               <div className="space-y-1.5">
-                {u.icalExportFeeds.map((ef) => {
+                {(u.exportFeeds ?? []).map((ef) => {
                   const url = `${
                     typeof window !== 'undefined' ? window.location.origin : ''
                   }/api/ical/export/${u.id}/${ef.exportToken}.ics`;
@@ -178,9 +178,9 @@ export default function AdminIntegrationsPage() {
                   );
                 })}
               </div>
-              {u.icalImportFeeds.length > 0 && (
+              {(u.importFeeds ?? []).length > 0 && (
                 <div className="space-y-1 border-t border-[var(--border-subtle)] pt-2">
-                  {u.icalImportFeeds.map((imp) => (
+                  {(u.importFeeds ?? []).map((imp) => (
                     <div key={imp.id} className="flex items-center justify-between text-[11px]">
                       <span>
                         Import: <strong>{imp.channelName}</strong> ({imp.label})
@@ -212,7 +212,7 @@ export default function AdminIntegrationsPage() {
               onChange={(e) => setImportUnitId(e.target.value)}
               className="rounded-[10px] bg-[var(--surface-tint)] px-3 py-2.5 sm:col-span-3"
             >
-              {(icalData?.units ?? []).map((u) => (
+              {(icalData?.items ?? []).map((u) => (
                 <option key={u.id} value={u.id}>
                   {u.unitCode}
                 </option>

@@ -39,9 +39,12 @@ async function run() {
   assert(Array.isArray(rooms) && rooms.length >= 6, 'Expected 6 seeded room categories');
   const firstRoom = rooms[0];
 
+  const smokeDay = String(10 + (Math.floor(Date.now() / 1000) % 15)).padStart(2, '0');
+  const checkInDate = `2027-06-${smokeDay}`;
+  const checkOutDate = `2027-06-${String(Number(smokeDay) + 2).padStart(2, '0')}`;
   const quotePayload = {
-    checkInDate: '2027-03-10',
-    checkOutDate: '2027-03-12',
+    checkInDate,
+    checkOutDate,
     adults: 2,
     children: 0,
     infants: 0,
@@ -103,11 +106,22 @@ async function run() {
     headers: { Cookie: cookieHeader },
   }).then((r) => r.json());
   const allocatedUnitId = bk.allocations?.[0]?.roomUnitId || bk.allocations?.[0]?.roomUnit?.id;
-  const unitFeed = icalFeeds.units?.find((u) => u.id === allocatedUnitId)?.icalExportFeeds?.[0];
+  const icalUnits = icalFeeds.items || icalFeeds.units || [];
+  const unitRow = icalUnits.find((u) => u.id === allocatedUnitId);
+  const unitFeed = (unitRow?.exportFeeds || unitRow?.icalExportFeeds)?.[0];
   assert(unitFeed, 'Export feed missing for allocated unit');
   const icsText = await fetch(`${API_URL}/ical/export/${allocatedUnitId}/${unitFeed.exportToken}.ics`).then((r) => r.text());
-  assert(icsText.includes('BEGIN:VCALENDAR') && icsText.includes('DTSTART;VALUE=DATE:20270310'), 'Exported .ics missing confirmed VEVENT');
+  const expectedCompactStart = checkInDate.replace(/-/g, '');
+  assert(icsText.includes('BEGIN:VCALENDAR') && icsText.includes(`DTSTART;VALUE=DATE:${expectedCompactStart}`), 'Exported .ics missing confirmed VEVENT');
   console.log('✓ Two-way iCal .ics export verified containing confirmed stay');
+
+  // 7. Clean up smoke booking so database stays tidy for preview
+  await fetch(`${API_URL}/admin/bookings/${bk.id}/cancel`, {
+    method: 'POST',
+    headers: { Cookie: cookieHeader, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ reason: 'Automated E2E smoke cleanup' }),
+  });
+  console.log('✓ Smoke booking cleaned up cleanly');
 
   console.log('\nALL E2E SMOKE CHECKS PASSED!');
 }

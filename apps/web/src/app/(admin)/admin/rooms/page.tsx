@@ -12,7 +12,7 @@ interface AdminUnit {
   displayName: string;
   isActive: boolean;
   directBookingPaused: boolean;
-  icalExportFeeds?: Array<{ id: string; channelLabel: string; exportToken: string }>;
+  exportFeeds?: Array<{ id: string; channelLabel: string; exportToken: string }>;
 }
 
 interface AdminRoom {
@@ -123,7 +123,7 @@ export default function AdminRoomsPage() {
                 Physical Room Units ({room.units.length})
               </p>
               {room.units.map((u) => {
-                const defaultFeed = u.icalExportFeeds?.[0];
+                const defaultFeed = u.exportFeeds?.[0];
                 return (
                   <div
                     key={u.id}
