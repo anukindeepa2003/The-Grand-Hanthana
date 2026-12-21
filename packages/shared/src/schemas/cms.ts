@@ -106,6 +106,8 @@ export const PreFooterSectionSchema = z.object({
   primaryCtaHref: NonEmptyString,
   secondaryCtaLabel: z.string().trim().optional(),
   secondaryCtaHref: z.string().trim().optional(),
+  imageUrl: z.string().trim().optional(),
+  imageAlt: z.string().trim().optional(),
 });
 
 export const AboutStorySectionSchema = z.object({

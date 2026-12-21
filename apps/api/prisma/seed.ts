@@ -301,9 +301,16 @@ async function main(): Promise<void> {
     }
 
     for (const testimonial of data.testimonials) {
+      const existingTestimonial = await prisma.testimonial.findUnique({
+        where: { id: testimonial.id },
+        select: { avatarMediaId: true },
+      });
       await prisma.testimonial.upsert({
         where: { id: testimonial.id },
-        update: {},
+        update:
+          existingTestimonial && !existingTestimonial.avatarMediaId && testimonial.avatarMediaId
+            ? { avatarMediaId: testimonial.avatarMediaId }
+            : {},
         create: {
           id: testimonial.id,
           guestName: testimonial.guestName,
@@ -312,6 +319,7 @@ async function main(): Promise<void> {
           roomLabel: testimonial.roomLabel,
           rating: testimonial.rating,
           quote: testimonial.quote,
+          avatarMediaId: testimonial.avatarMediaId ?? null,
           sortOrder: testimonial.sortOrder,
           isPublished: testimonial.isPublished,
         },
@@ -372,6 +380,23 @@ async function main(): Promise<void> {
             Array.isArray(seedContent.floatingImages)
           ) {
             backfillContent = { ...cur, floatingImages: seedContent.floatingImages };
+          } else if (
+            page.slug === 'accommodation' &&
+            section.sectionKey === 'pre_footer' &&
+            !cur.imageUrl &&
+            seedContent.imageUrl
+          ) {
+            backfillContent = {
+              ...cur,
+              headlinePrimary: seedContent.headlinePrimary,
+              headlineMuted: seedContent.headlineMuted,
+              description: seedContent.description,
+              primaryCtaLabel: seedContent.primaryCtaLabel,
+              secondaryCtaLabel: seedContent.secondaryCtaLabel,
+              secondaryCtaHref: seedContent.secondaryCtaHref,
+              imageUrl: seedContent.imageUrl,
+              imageAlt: seedContent.imageAlt,
+            };
           }
         }
 

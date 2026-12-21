@@ -141,6 +141,12 @@ function SectionMiniPreview({
   for (const img of arrImages) {
     if (img?.url && !previewImages.includes(img.url)) previewImages.push(img.url);
   }
+  const entryImages = getArray<{ imageUrl?: string }>(data, 'entries');
+  for (const entry of entryImages) {
+    if (entry?.imageUrl && !previewImages.includes(entry.imageUrl)) {
+      previewImages.push(entry.imageUrl);
+    }
+  }
   if (previewImages.length === 0 && sectionKey === 'day_timeline') {
     previewImages.push('/images/seed/outside-ridge.webp');
   }
@@ -616,21 +622,32 @@ export function SectionVisualEditor({
             </div>
           )}
 
-          {/* DAY TIMELINE SECTION */}
+          {/* DAY TIMELINE / DAY RHYTHM SECTION */}
           {sectionKey === 'day_timeline' && (
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <span className="font-semibold text-[var(--ink-muted)]">Daily Schedule Moments</span>
+                <span className="font-semibold text-[var(--ink-muted)]">
+                  Daily Moments (Time / Title, Copy &amp; Optional Photo)
+                </span>
                 <button
                   type="button"
                   onClick={() => {
-                    const list = getArray<{ timeLabel: string; title: string; description: string }>(
-                      data,
-                      'entries',
-                    );
+                    const list = getArray<{
+                      timeLabel: string;
+                      title: string;
+                      description: string;
+                      imageUrl?: string;
+                      imageAlt?: string;
+                    }>(data, 'entries');
                     updateField('entries', [
                       ...list,
-                      { timeLabel: '16:30', title: 'Afternoon Tea', description: 'Ceylon tea on the ridge.' },
+                      {
+                        timeLabel: '16:30',
+                        title: 'Afternoon Tea',
+                        description: 'Ceylon tea on the ridge.',
+                        imageUrl: '/images/seed/hanthana-tea-harvest.webp',
+                        imageAlt: 'Afternoon tea in Hanthana',
+                      },
                     ]);
                   }}
                   className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-tint)] px-3 py-1 font-semibold"
@@ -638,61 +655,85 @@ export function SectionVisualEditor({
                   <Plus className="h-3 w-3" /> Add Moment
                 </button>
               </div>
-              <div className="space-y-2">
-                {getArray<{ timeLabel: string; title: string; description: string }>(
-                  data,
-                  'entries',
-                ).map((entry, idx, arr) => (
+              <div className="space-y-3">
+                {getArray<{
+                  timeLabel: string;
+                  title: string;
+                  description: string;
+                  imageUrl?: string;
+                  imageAlt?: string;
+                }>(data, 'entries').map((entry, idx, arr) => (
                   <div
                     key={idx}
-                    className="grid gap-2 rounded-[12px] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] p-3 sm:grid-cols-12"
+                    className="space-y-2.5 rounded-[12px] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] p-3"
                   >
-                    <input
-                      value={entry.timeLabel}
-                      onChange={(e) => {
-                        const next = [...arr];
-                        next[idx] = { ...entry, timeLabel: e.target.value };
-                        updateField('entries', next);
-                      }}
-                      placeholder="06:00"
-                      className="rounded-[8px] bg-[var(--surface-tint)] px-2.5 py-2 font-semibold sm:col-span-2"
-                    />
-                    <input
-                      value={entry.title}
-                      onChange={(e) => {
-                        const next = [...arr];
-                        next[idx] = { ...entry, title: e.target.value };
-                        updateField('entries', next);
-                      }}
-                      placeholder="Title"
-                      className="rounded-[8px] bg-[var(--surface-tint)] px-2.5 py-2 font-semibold sm:col-span-3"
-                    />
-                    <input
-                      value={entry.description}
-                      onChange={(e) => {
-                        const next = [...arr];
-                        next[idx] = { ...entry, description: e.target.value };
-                        updateField('entries', next);
-                      }}
-                      placeholder="Description"
-                      className="rounded-[8px] bg-[var(--surface-tint)] px-2.5 py-2 sm:col-span-6"
-                    />
-                    <div className="flex items-center justify-end sm:col-span-1">
-                      {arr.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            updateField(
-                              'entries',
-                              arr.filter((_, i) => i !== idx),
-                            )
-                          }
-                          className="text-[var(--status-unavailable)]"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      )}
+                    <div className="grid gap-2 sm:grid-cols-12">
+                      <input
+                        value={entry.timeLabel}
+                        onChange={(e) => {
+                          const next = [...arr];
+                          next[idx] = { ...entry, timeLabel: e.target.value };
+                          updateField('entries', next);
+                        }}
+                        placeholder="Morning / 06:00"
+                        className="rounded-[8px] bg-[var(--surface-tint)] px-2.5 py-2 font-semibold sm:col-span-2"
+                      />
+                      <input
+                        value={entry.title}
+                        onChange={(e) => {
+                          const next = [...arr];
+                          next[idx] = { ...entry, title: e.target.value };
+                          updateField('entries', next);
+                        }}
+                        placeholder="Title"
+                        className="rounded-[8px] bg-[var(--surface-tint)] px-2.5 py-2 font-semibold sm:col-span-3"
+                      />
+                      <input
+                        value={entry.description}
+                        onChange={(e) => {
+                          const next = [...arr];
+                          next[idx] = { ...entry, description: e.target.value };
+                          updateField('entries', next);
+                        }}
+                        placeholder="Description"
+                        className="rounded-[8px] bg-[var(--surface-tint)] px-2.5 py-2 sm:col-span-6"
+                      />
+                      <div className="flex items-center justify-end sm:col-span-1">
+                        {arr.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateField(
+                                'entries',
+                                arr.filter((_, i) => i !== idx),
+                              )
+                            }
+                            className="text-[var(--status-unavailable)]"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        )}
+                      </div>
                     </div>
+                    <ImageSlotPicker
+                      label={`Moment #${idx + 1} Photo (Optional — used on Rooms page)`}
+                      imageUrl={entry.imageUrl || ''}
+                      imageAlt={entry.imageAlt || entry.title}
+                      onChange={({ url, alt }) => {
+                        const next = [...arr];
+                        next[idx] = { ...entry, imageUrl: url, imageAlt: alt || entry.title };
+                        updateField('entries', next);
+                      }}
+                      onClear={
+                        entry.imageUrl
+                          ? () => {
+                              const next = [...arr];
+                              next[idx] = { ...entry, imageUrl: undefined, imageAlt: undefined };
+                              updateField('entries', next);
+                            }
+                          : undefined
+                      }
+                    />
                   </div>
                 ))}
               </div>
@@ -895,6 +936,23 @@ export function SectionVisualEditor({
                   />
                 </label>
               </div>
+              <ImageSlotPicker
+                label="Banner Panorama Photo (Optional — shown above overlapping CTA card)"
+                imageUrl={getString(data, 'imageUrl')}
+                imageAlt={getString(data, 'imageAlt') || 'Panoramic sanctuary view'}
+                onChange={({ url, alt }) => {
+                  updateField('imageUrl', url);
+                  if (alt) updateField('imageAlt', alt);
+                }}
+                onClear={
+                  getString(data, 'imageUrl')
+                    ? () => {
+                        updateField('imageUrl', undefined);
+                        updateField('imageAlt', undefined);
+                      }
+                    : undefined
+                }
+              />
             </div>
           )}
 

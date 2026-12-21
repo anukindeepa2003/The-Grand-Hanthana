@@ -898,6 +898,8 @@ export function AdminTestimonialsManager() {
   const [roomLabel, setRoomLabel] = useState('');
   const [rating, setRating] = useState(5);
   const [quote, setQuote] = useState('');
+  const [avatarMediaId, setAvatarMediaId] = useState<string | null>(null);
+  const [avatarUrl, setAvatarUrl] = useState('');
   const [isPublished, setIsPublished] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -918,6 +920,8 @@ export function AdminTestimonialsManager() {
     setRoomLabel('');
     setRating(5);
     setQuote('');
+    setAvatarMediaId(null);
+    setAvatarUrl('');
     setIsPublished(true);
     setError(null);
     setModalOpen(true);
@@ -931,6 +935,8 @@ export function AdminTestimonialsManager() {
     setRoomLabel(t.roomLabel || '');
     setRating(t.rating);
     setQuote(t.quote);
+    setAvatarMediaId(t.avatarMedia?.id ?? null);
+    setAvatarUrl(t.avatarMedia?.storagePath ?? '');
     setIsPublished(t.isPublished ?? true);
     setError(null);
     setModalOpen(true);
@@ -947,6 +953,7 @@ export function AdminTestimonialsManager() {
         roomLabel: roomLabel.trim() || null,
         rating: Number(rating),
         quote: quote.trim(),
+        avatarMediaId: avatarMediaId || null,
         isPublished,
       };
       if (editing) {
@@ -977,7 +984,8 @@ export function AdminTestimonialsManager() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-[var(--ink-muted)]">
-          Manage guest reviews shown in the Guest Book section on Home and About pages.
+          Manage guest reviews &amp; circular showcase photos shown in the Guest Book on Home and
+          Rooms pages.
         </p>
         <button
           type="button"
@@ -1015,11 +1023,22 @@ export function AdminTestimonialsManager() {
                 </button>
               </div>
             </div>
-            <p className="italic text-[var(--surface-inverse)]">&ldquo;{t.quote}&rdquo;</p>
-            <p className="text-[var(--ink-muted)]">
-              — <strong>{t.guestName}</strong> ({t.originCountry})
-              {t.roomLabel ? ` · ${t.roomLabel}` : ''}
-            </p>
+            <div className="flex items-start gap-3">
+              {t.avatarMedia?.storagePath && (
+                <img
+                  src={t.avatarMedia.storagePath}
+                  alt={t.roomLabel || t.guestName}
+                  className="h-12 w-12 shrink-0 rounded-full border border-[var(--border-subtle)] object-cover"
+                />
+              )}
+              <div className="space-y-1">
+                <p className="italic text-[var(--surface-inverse)]">&ldquo;{t.quote}&rdquo;</p>
+                <p className="text-[var(--ink-muted)]">
+                  — <strong>{t.guestName}</strong> ({t.originCountry})
+                  {t.roomLabel ? ` · ${t.roomLabel}` : ''}
+                </p>
+              </div>
+            </div>
           </div>
         ))}
       </div>
@@ -1090,6 +1109,19 @@ export function AdminTestimonialsManager() {
               className="w-full rounded-[10px] bg-[var(--surface-tint)] px-3 py-2.5"
             />
           </label>
+          <ImageSlotPicker
+            label="Circular Guest Book Photo (Optional — room or stay photo)"
+            imageUrl={avatarUrl}
+            imageAlt={roomLabel || guestName || 'Guest stay'}
+            onChange={(asset) => {
+              setAvatarMediaId(asset.id);
+              setAvatarUrl(asset.url);
+            }}
+            onClear={() => {
+              setAvatarMediaId(null);
+              setAvatarUrl('');
+            }}
+          />
           <label className="flex items-center gap-2 font-semibold">
             <input
               type="checkbox"

@@ -160,13 +160,13 @@ export function DarkFooter({ settings }: { settings: PublicSiteSettings }) {
         {/* Scroll-Animated Edge-to-Edge Editorial Serif Wordmark */}
         <div
           aria-hidden="true"
-          className="han-footer-wordmark-wrap pointer-events-none mt-8 select-none overflow-hidden pb-1 text-center"
+          className="han-footer-wordmark-wrap pointer-events-none mt-8 -mb-5 select-none overflow-hidden text-center"
         >
-          <div className="font-display inline-flex flex-wrap justify-center gap-x-[0.22em] text-[clamp(2.8rem,9.2vw,8.8rem)] leading-[0.95] tracking-tight text-[var(--surface-canvas)]">
+          <div className="font-display inline-flex flex-wrap justify-center gap-x-[0.2em] text-[clamp(2.2rem,7.8vw,8.1rem)] leading-[0.92] tracking-tight sm:flex-nowrap sm:whitespace-nowrap">
             {settings.propertyName.split(/\s+/).map((word, idx) => (
               <span
                 key={`${word}-${idx}`}
-                className="han-footer-word inline-block opacity-[0.16] will-change-transform"
+                className="han-footer-word inline-block bg-gradient-to-b from-[#FAF8F4]/35 via-[#FAF8F4]/16 to-transparent bg-clip-text text-transparent will-change-transform"
               >
                 {word}
               </span>

@@ -301,10 +301,10 @@ export function MotionProvider() {
           if (wordmarkWrap && words.length) {
             gsap.fromTo(
               words,
-              { yPercent: 95, opacity: 0.02, filter: 'blur(8px)' },
+              { yPercent: 95, opacity: 0.05, filter: 'blur(8px)' },
               {
                 yPercent: 0,
-                opacity: 0.18,
+                opacity: 1,
                 filter: 'blur(0px)',
                 stagger: 0.09,
                 ease: 'power3.out',

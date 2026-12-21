@@ -194,6 +194,7 @@ export interface SeedTestimonial {
   roomLabel: string;
   rating: number;
   quote: string;
+  avatarMediaId?: string | null;
   sortOrder: number;
   isPublished: boolean;
 }
@@ -1468,6 +1469,7 @@ export function buildSeedData(): VerifiedSeedData {
       rating: 5,
       quote:
         'Waking up above the clouds at 2,500 ft while Kandy glowed softly below was unforgettable. Breakfast on the terrace and the sunrise Hanthana hike arranged by the team were highlights of our three weeks in Sri Lanka.',
+      avatarMediaId: MEDIA.roomGrand,
       sortOrder: 1,
       isPublished: true,
     },
@@ -1480,6 +1482,7 @@ export function buildSeedData(): VerifiedSeedData {
       rating: 5,
       quote:
         'Only fifteen minutes from Kandy town yet completely surrounded by misty tea hills and silence. Booking directly was seamless, the rooms are spotless, and the Sri Lankan dinner felt genuinely home-cooked.',
+      avatarMediaId: MEDIA.roomDeluxe,
       sortOrder: 2,
       isPublished: true,
     },
@@ -1492,6 +1495,7 @@ export function buildSeedData(): VerifiedSeedData {
       rating: 5,
       quote:
         'Warm hospitality from arrival tea to Kandy train station drop-off. Having Dunumadalawa Forest just a short walk away makes morning strolls magical.',
+      avatarMediaId: MEDIA.roomTwinBrown,
       sortOrder: 3,
       isPublished: true,
     },
@@ -1903,14 +1907,49 @@ export function buildSeedData(): VerifiedSeedData {
           imageUrl: '/images/seed/rooms-hero.webp',
           imageAlt: 'Grand Deluxe Family Suite interior with panoramic windows',
         }),
-        makeSection('pre_footer', 2, {
-          eyebrow: 'Need Multiple Rooms?',
-          headlinePrimary: 'Reserve one suite',
-          headlineMuted: 'or your entire family floor.',
+        makeSection('day_timeline', 2, {
+          eyebrow: 'A day here',
+          headlinePrimary: 'Slow mornings,',
+          headlineMuted: 'late evenings',
+          entries: [
+            {
+              timeLabel: 'Morning',
+              title: 'Morning',
+              description:
+                'Fresh single-estate Ceylon tea on your private balcony and highland breakfast as mist clears from the ridge.',
+              imageUrl: '/images/seed/hanthana-tea-harvest.webp',
+              imageAlt: 'Morning mist over Hanthana Ceylon tea hills',
+            },
+            {
+              timeLabel: 'Afternoon',
+              title: 'Afternoon',
+              description:
+                'Quiet walks into Dunumadalawa cloud forest, a calm afternoon book, and cool mountain air.',
+              imageUrl: '/images/seed/about-hero.webp',
+              imageAlt: 'Sea of clouds across the Hanthana mountain slopes',
+            },
+            {
+              timeLabel: 'Evening',
+              title: 'Evening',
+              description:
+                'Candlelit Kandyan dining on our panoramic terrace as lanterns glow above Kandy valley.',
+              imageUrl: '/images/seed/outside-terrace.webp',
+              imageAlt: 'Candlelit evening dining on The Grand Hanthana terrace',
+            },
+          ],
+        }),
+        makeSection('pre_footer', 3, {
+          eyebrow: 'Direct Reservations',
+          headlinePrimary: 'Choose your room,',
+          headlineMuted: 'then your dates.',
           description:
-            'Select dates and guest counts once to compare live availability across all six room categories.',
-          primaryCtaLabel: 'Start availability search',
+            'Single-estate Ceylon tea at dawn, misty ridge views, and $0 charged today with a complimentary 24-hour hold.',
+          primaryCtaLabel: 'Check availability',
           primaryCtaHref: '/book',
+          secondaryCtaLabel: 'Ask us a question',
+          secondaryCtaHref: '/contact',
+          imageUrl: '/images/seed/hero-hanthana.webp',
+          imageAlt: 'Golden morning light over the Hanthana tea hills',
         }),
       ],
     },
