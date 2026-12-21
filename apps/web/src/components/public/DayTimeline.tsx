@@ -1,0 +1,77 @@
+import React from 'react';
+
+interface TimelineEntry {
+  time: string;
+  title: string;
+  description: string;
+}
+
+export function DayTimeline({
+  eyebrow = 'A Day at Hanthana',
+  headlinePrimary = 'From first mist',
+  headlineMuted = 'to starlight',
+  backgroundImage = '/images/seed/outside-ridge.webp',
+  entries,
+}: {
+  eyebrow?: string;
+  headlinePrimary?: string;
+  headlineMuted?: string;
+  backgroundImage?: string;
+  entries: TimelineEntry[];
+}) {
+  return (
+    <section
+      className="relative py-20 sm:py-28"
+      style={{
+        backgroundImage: `linear-gradient(rgba(27,43,34,0.65), rgba(27,43,34,0.65)), url(${backgroundImage})`,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+      }}
+    >
+      <div className="container-narrow">
+        <div className="rounded-[24px] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] p-8 shadow-2xl sm:p-12 lg:p-16">
+          <div className="mx-auto max-w-xl text-center">
+            <p className="text-eyebrow text-[var(--accent-primary)]">{eyebrow}</p>
+            <h2 className="text-display-h2 mt-3">
+              {headlinePrimary}{' '}
+              <span className="text-[var(--ink-muted)]">{headlineMuted}</span>
+            </h2>
+          </div>
+
+          <div className="relative mt-12">
+            {/* Central spine on md+ */}
+            <div
+              aria-hidden="true"
+              className="absolute top-0 bottom-0 left-3 w-px bg-[var(--border-subtle)] md:left-1/2"
+            />
+
+            <div className="space-y-8">
+              {entries.map((item, idx) => (
+                <div
+                  key={`${item.time}-${item.title}`}
+                  className={`relative grid gap-4 pl-10 md:grid-cols-2 md:gap-12 md:pl-0 ${
+                    idx % 2 === 0 ? '' : 'md:[&>*:first-child]:order-2'
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-2 left-[7px] h-2.5 w-2.5 rounded-full bg-[var(--surface-inverse)] ring-4 ring-[var(--surface-canvas)] md:left-1/2 md:-translate-x-1/2"
+                  />
+                  <div className={idx % 2 === 0 ? 'md:text-right' : 'md:text-left'}>
+                    <p className="text-eyebrow text-[var(--accent-primary)]">{item.time}</p>
+                    <h3 className="font-display mt-1 text-2xl font-normal">{item.title}</h3>
+                  </div>
+                  <div className="border-b border-[var(--border-subtle)] pb-6 md:border-b-0 md:pb-0">
+                    <p className="text-sm leading-relaxed text-[var(--ink-muted)]">
+                      {item.description}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
