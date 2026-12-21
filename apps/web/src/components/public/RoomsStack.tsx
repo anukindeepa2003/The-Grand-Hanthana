@@ -30,15 +30,15 @@ export function RoomsStack({
     <section className="py-20 sm:py-28">
       <div className="container-wide grid gap-12 lg:grid-cols-12 lg:items-start">
         {/* Sticky Left Column (Atheria signature) */}
-        <div className="space-y-5 lg:sticky lg:top-28 lg:col-span-4">
-          <p className="text-eyebrow text-[var(--accent-primary)]">{eyebrow}</p>
-          <h2 className="text-display-h2">
+        <div className="han-blur-stagger space-y-5 lg:sticky lg:top-28 lg:col-span-4">
+          <p className="han-blur-item text-eyebrow text-[var(--accent-primary)]">{eyebrow}</p>
+          <h2 className="han-word-reveal text-display-h2">
             {headlinePrimary}{' '}
             <span className="text-[var(--ink-muted)]">{headlineMuted}</span>
           </h2>
-          <p className="text-base text-[var(--ink-muted)]">{intro}</p>
+          <p className="han-blur-item text-base text-[var(--ink-muted)]">{intro}</p>
           {showAllLink && (
-            <div className="pt-2">
+            <div className="han-blur-item pt-2">
               <Link href="/accommodation" className="link-editorial text-[var(--surface-inverse)]">
                 All accommodation <ArrowRight className="h-4 w-4" />
               </Link>
@@ -118,7 +118,7 @@ export function RoomsStack({
                   </div>
 
                   {/* Right Photo */}
-                  <div className="relative min-h-[240px] overflow-hidden bg-[var(--surface-inverse)] md:col-span-6">
+                  <div className="han-image-reveal relative min-h-[240px] overflow-hidden bg-[var(--surface-inverse)] md:col-span-6">
                     <img
                       src={imgSrc}
                       alt={room.featuredImage?.altText || room.name}

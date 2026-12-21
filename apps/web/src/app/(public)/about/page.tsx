@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { getBootstrap, getCmsPage, getTestimonials, resolveSection } from '@/lib/api';
 import { GuestBook } from '@/components/public/GuestBook';
+import { FloatingStoryStage } from '@/components/motion/FloatingStoryStage';
 
 export async function generateMetadata(): Promise<Metadata> {
   const [bootstrap, page] = await Promise.all([getBootstrap(), getCmsPage('about')]);
@@ -40,6 +41,7 @@ export default async function AboutPage() {
     storyImageUrl?: string;
     imageUrl?: string;
     imageAlt?: string;
+    floatingImages?: Array<{ url: string; alt: string }>;
   }>(page, 'about_story');
 
   const values = resolveSection<{
@@ -74,22 +76,22 @@ export default async function AboutPage() {
     <div className="pt-28">
       <section className="container-wide pb-20">
         <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
-          <div className="space-y-5 lg:col-span-6">
-            <p className="text-eyebrow text-[var(--accent-primary)]">
+          <div className="han-blur-stagger space-y-5 lg:col-span-6">
+            <p className="han-blur-item text-eyebrow text-[var(--accent-primary)]">
               {hero?.eyebrow || story?.eyebrow || `About ${settings.propertyName}`}
             </p>
-            <h1 className="text-display-h1">
+            <h1 className="han-word-reveal text-display-h1">
               {hero?.headlinePrimary || story?.headlinePrimary || 'A sanctuary above the clouds,'}{' '}
               <span className="text-[var(--ink-muted)]">
                 {hero?.headlineMuted || story?.headlineMuted || 'rooted in Kandy’s hills'}
               </span>
             </h1>
-            <p className="text-base leading-relaxed text-[var(--ink-muted)]">
+            <p className="han-blur-item text-base leading-relaxed text-[var(--ink-muted)]">
               {hero?.subtitle ||
                 story?.body ||
                 `Nestled at ${settings.elevationLabel} along Dunumadalawa Road in Hanthana, ${settings.propertyName} was created as an intimate six-room retreat—offering mountain stillness, warm Sri Lankan hospitality, and direct access to both cloud-forest trails and the cultural heart of Kandy.`}
             </p>
-            <div className="flex flex-wrap gap-5 pt-2">
+            <div className="han-blur-item flex flex-wrap gap-5 pt-2">
               <Link
                 href="/book"
                 className="rounded-full bg-[var(--accent-primary)] px-6 py-3 text-sm font-semibold text-[var(--surface-canvas)]"
@@ -101,7 +103,7 @@ export default async function AboutPage() {
               </Link>
             </div>
           </div>
-          <div className="overflow-hidden rounded-[20px] lg:col-span-6">
+          <div className="han-image-reveal overflow-hidden rounded-[20px] lg:col-span-6">
             <img
               src={hero?.imageUrl || story?.heroImageUrl || '/images/seed/about-hero.webp'}
               alt={hero?.imageAlt || settings.propertyName}
@@ -111,49 +113,30 @@ export default async function AboutPage() {
         </div>
       </section>
 
-      {/* Colonial Hospitality Story Chapter */}
-      <section className="border-t border-[var(--border-subtle)] py-20">
-        <div className="container-wide grid gap-12 lg:grid-cols-12 lg:items-center">
-          <div className="overflow-hidden rounded-[20px] border border-[var(--border-subtle)] lg:col-span-5">
-            <img
-              src={story?.storyImageUrl || story?.imageUrl || '/images/seed/about-story.webp'}
-              alt={story?.imageAlt || 'Warm colonial hospitality at The Grand Hanthana'}
-              className="h-[380px] w-full object-cover sm:h-[440px]"
-            />
-          </div>
-          <div className="space-y-5 lg:col-span-7 lg:pl-6">
-            <p className="text-eyebrow text-[var(--accent-primary)]">
-              {story?.eyebrow || 'Our Story'}
-            </p>
-            <h2 className="text-display-h2">
-              {story?.headlinePrimary || 'Born from a love'}{' '}
-              <span className="text-[var(--ink-muted)]">
-                {story?.headlineMuted || 'of Hanthana’s misty mornings.'}
-              </span>
-            </h2>
-            {(story?.paragraphs && story.paragraphs.length > 0
-              ? story.paragraphs
-              : [
-                  story?.body ||
-                    `Opened along quiet Dunumadalawa Road in Hanthana, ${settings.propertyName} brings together warm Sri Lankan timber interiors, unhurried personal hosting, and panoramic vistas across Kandy's tea hills.`,
-                ]
-            ).map((para, idx) => (
-              <p key={idx} className="text-base leading-relaxed text-[var(--ink-muted)]">
-                {para}
-              </p>
-            ))}
-          </div>
-        </div>
-      </section>
+      {/* 4-Card Floating Mouse-Parallax Story Stage (Atheria /hotel/ signature) */}
+      <div className="border-t border-[var(--border-subtle)]">
+        <FloatingStoryStage
+          eyebrow={story?.eyebrow || 'Our Story'}
+          headlinePrimary={story?.headlinePrimary || 'Born from a love'}
+          headlineMuted={story?.headlineMuted || 'of Hanthana’s misty mornings.'}
+          body={
+            story?.paragraphs && story.paragraphs.length > 0
+              ? story.paragraphs.join(' ')
+              : story?.body ||
+                `Opened along quiet Dunumadalawa Road in Hanthana, ${settings.propertyName} brings together warm Sri Lankan timber interiors, unhurried personal hosting, and panoramic vistas across Kandy's tea hills.`
+          }
+          images={story?.floatingImages}
+        />
+      </div>
 
       <section className="bg-[var(--surface-inverse)] py-20 text-[var(--surface-canvas)]">
         <div className="container-wide">
-          <p className="text-eyebrow text-[var(--accent-on-dark)]">Our Philosophy</p>
-          <h2 className="text-display-h2 mt-3">
+          <p className="han-blur-in text-eyebrow text-[var(--accent-on-dark)]">Our Philosophy</p>
+          <h2 className="han-word-reveal text-display-h2 mt-3">
             Quiet commitments{' '}
             <span className="text-[var(--ink-inverse-muted)]">to every guest</span>
           </h2>
-          <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="han-stagger mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {philosophyItems.map((v, idx) => (
               <div
                 key={v.title}

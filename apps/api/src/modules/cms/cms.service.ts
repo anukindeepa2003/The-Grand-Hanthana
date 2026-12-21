@@ -522,7 +522,7 @@ export class CmsService {
   // ============================================================================
 
   async getBootstrap() {
-    const [setting, pages] = await Promise.all([
+    const [setting, pages, menuShowcaseSection] = await Promise.all([
       this.getSiteSettingOrThrow(),
       this.prisma.cmsPage.findMany({
         select: {
@@ -535,6 +535,16 @@ export class CmsService {
         },
         orderBy: { slug: 'asc' },
       }),
+      typeof this.prisma.cmsSection?.findFirst === 'function'
+        ? this.prisma.cmsSection.findFirst({
+            where: {
+              sectionKey: 'menu_showcase',
+              isVisible: true,
+              page: { slug: 'home' },
+            },
+            select: { contentJson: true },
+          })
+        : Promise.resolve(null),
     ]);
 
     const publicSettings = this.toPublicSiteSetting(setting);
@@ -543,6 +553,7 @@ export class CmsService {
       pages,
       pageSlugs: pages.map((page) => page.slug),
       themeTokens: publicSettings.themeTokensJson,
+      menuShowcase: menuShowcaseSection?.contentJson ?? null,
     };
   }
 

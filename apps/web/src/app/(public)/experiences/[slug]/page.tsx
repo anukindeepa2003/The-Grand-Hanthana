@@ -31,7 +31,7 @@ export default async function ExperienceDetailPage({
   return (
     <div className="pt-28 pb-24">
       <div className="container-narrow space-y-10">
-        <div className="relative overflow-hidden rounded-[24px]">
+        <div className="han-image-reveal relative overflow-hidden rounded-[24px]">
           <img
             src={exp.heroImage?.storagePath || '/images/seed/experiences-hero.webp'}
             alt={exp.title}
@@ -45,9 +45,9 @@ export default async function ExperienceDetailPage({
           </Link>
         </div>
 
-        <div className="space-y-4">
-          <p className="text-eyebrow text-[var(--accent-primary)]">{exp.category}</p>
-          <h1 className="text-display-h1">{exp.title}</h1>
+        <div className="han-blur-stagger space-y-4">
+          <p className="han-blur-item text-eyebrow text-[var(--accent-primary)]">{exp.category}</p>
+          <h1 className="han-word-reveal text-display-h1">{exp.title}</h1>
           {exp.subtitle && (
             <p className="font-display text-2xl text-[var(--ink-muted)]">{exp.subtitle}</p>
           )}

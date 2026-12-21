@@ -336,6 +336,36 @@ async function main(): Promise<void> {
       });
 
       for (const section of page.sections) {
+        const existingSection = await prisma.cmsSection.findUnique({
+          where: {
+            pageId_sectionKey: {
+              pageId: savedPage.id,
+              sectionKey: section.sectionKey,
+            },
+          },
+          select: { contentJson: true },
+        });
+
+        let backfillContent: Record<string, unknown> | null = null;
+        if (existingSection && existingSection.contentJson && typeof existingSection.contentJson === 'object') {
+          const cur = existingSection.contentJson as Record<string, unknown>;
+          const seedContent = section.contentJson as Record<string, unknown>;
+          if (
+            section.sectionKey === 'outside_bento' &&
+            Array.isArray(cur.images) &&
+            cur.images.length < 5 &&
+            Array.isArray(seedContent.images)
+          ) {
+            backfillContent = { ...cur, images: seedContent.images };
+          } else if (
+            (section.sectionKey === 'heritage_story' || section.sectionKey === 'about_story') &&
+            !Array.isArray(cur.floatingImages) &&
+            Array.isArray(seedContent.floatingImages)
+          ) {
+            backfillContent = { ...cur, floatingImages: seedContent.floatingImages };
+          }
+        }
+
         await prisma.cmsSection.upsert({
           where: {
             pageId_sectionKey: {
@@ -343,7 +373,7 @@ async function main(): Promise<void> {
               sectionKey: section.sectionKey,
             },
           },
-          update: {},
+          update: backfillContent ? { contentJson: backfillContent as object } : {},
           create: {
             pageId: savedPage.id,
             sectionKey: section.sectionKey,

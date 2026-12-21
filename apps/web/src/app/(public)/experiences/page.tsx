@@ -29,11 +29,11 @@ export default async function ExperiencesPage() {
           backgroundPosition: 'center',
         }}
       >
-        <div className="container-wide space-y-4">
-          <p className="text-eyebrow text-[var(--accent-on-dark)]">
+        <div className="container-wide han-blur-stagger space-y-4">
+          <p className="han-blur-item text-eyebrow text-[var(--accent-on-dark)]">
             Experiences &amp; Facilities
           </p>
-          <h1 className="text-display-h1 max-w-3xl">
+          <h1 className="han-word-reveal text-display-h1 max-w-3xl">
             Something to discover,{' '}
             <span className="text-[var(--ink-inverse-muted)]">if you wish to</span>
           </h1>
@@ -42,7 +42,7 @@ export default async function ExperiencesPage() {
 
       {/* Numbered Editorial List (Atheria /experiences/ signature) */}
       <section className="container-wide py-20">
-        <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
+        <div className="han-stagger divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
           {experiences.map((exp, idx) => {
             const expImg = exp.heroImage?.storagePath || '/images/seed/experiences-hero.webp';
             return (
@@ -87,12 +87,12 @@ export default async function ExperiencesPage() {
       {attractions.length > 0 && (
         <section className="bg-[var(--surface-inverse)] py-20 text-[var(--surface-canvas)]">
           <div className="container-wide">
-            <p className="text-eyebrow text-[var(--accent-on-dark)]">Beyond the Sanctuary</p>
-            <h2 className="text-display-h2 mt-3">
+            <p className="han-blur-in text-eyebrow text-[var(--accent-on-dark)]">Beyond the Sanctuary</p>
+            <h2 className="han-word-reveal text-display-h2 mt-3">
               Nearby Kandy landmarks{' '}
               <span className="text-[var(--ink-inverse-muted)]">within minutes</span>
             </h2>
-            <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="han-stagger mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {attractions.map((att, idx) => (
                 <div
                   key={att.id}

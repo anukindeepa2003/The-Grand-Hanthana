@@ -75,10 +75,10 @@ export default async function RoomDetailPage({
             >
               <ArrowLeft className="h-3.5 w-3.5" /> Back to Accommodation
             </Link>
-            <p className="text-eyebrow text-[var(--accent-primary)]">
+            <p className="han-blur-in text-eyebrow text-[var(--accent-primary)]">
               A {room.badgeLabel} at {settings.propertyName}
             </p>
-            <h1 className="text-display-h1">{room.name}</h1>
+            <h1 className="han-word-reveal text-display-h1">{room.name}</h1>
           </div>
           <Link
             href={`/book?room=${room.slug}`}
@@ -150,7 +150,7 @@ export default async function RoomDetailPage({
             </h2>
           </div>
 
-          <div className="mt-6 grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+          <div className="han-stagger mt-6 grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
             {(room.amenitiesJson ?? []).map((amenity) => (
               <div
                 key={amenity.label}
@@ -180,11 +180,11 @@ export default async function RoomDetailPage({
         {/* Related Rooms */}
         {relatedRooms.length > 0 && (
           <section className="space-y-6 pt-4">
-            <h2 className="text-display-h2">
+            <h2 className="han-word-reveal text-display-h2">
               Other sanctuaries{' '}
               <span className="text-[var(--ink-muted)]">in the house</span>
             </h2>
-            <div className="grid gap-6 md:grid-cols-3">
+            <div className="han-stagger grid gap-6 md:grid-cols-3">
               {relatedRooms.slice(0, 3).map((rel, idx) => (
                 <Link
                   key={rel.id}

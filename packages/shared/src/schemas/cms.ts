@@ -77,6 +77,7 @@ export const HeritageStorySectionSchema = z.object({
   primaryImageAlt: NonEmptyString,
   secondaryImageUrl: z.string().trim().optional(),
   secondaryImageAlt: z.string().trim().optional(),
+  floatingImages: z.array(ImageRefSchema).optional(),
 });
 
 export const ArrivalSectionSchema = z.object({
@@ -112,6 +113,7 @@ export const AboutStorySectionSchema = z.object({
   paragraphs: z.array(NonEmptyString).min(1),
   imageUrl: z.string().trim().optional(),
   imageAlt: z.string().trim().optional(),
+  floatingImages: z.array(ImageRefSchema).optional(),
 });
 
 export const AboutValuesSectionSchema = z.object({
@@ -147,6 +149,21 @@ export const LegalBodySectionSchema = z.object({
   bodyMarkdown: NonEmptyString,
 });
 
+export const MenuShowcaseCardSchema = z.object({
+  title: NonEmptyString,
+  subtitle: z.string().trim().optional(),
+  href: NonEmptyString,
+  imageUrl: NonEmptyString,
+  imageAlt: NonEmptyString,
+});
+
+export const MenuShowcaseSectionSchema = z.object({
+  eyebrow: z.string().trim().optional(),
+  featuredCard: MenuShowcaseCardSchema,
+  topCard: MenuShowcaseCardSchema,
+  bottomCard: MenuShowcaseCardSchema,
+});
+
 export const CmsSectionSchemas = {
   hero: HeroSectionSchema,
   outside_bento: OutsideBentoSectionSchema,
@@ -159,6 +176,7 @@ export const CmsSectionSchemas = {
   about_values: AboutValuesSectionSchema,
   about_timeline: AboutTimelineSectionSchema,
   legal_body: LegalBodySectionSchema,
+  menu_showcase: MenuShowcaseSectionSchema,
 } as const;
 
 export type CmsSectionKey = keyof typeof CmsSectionSchemas;

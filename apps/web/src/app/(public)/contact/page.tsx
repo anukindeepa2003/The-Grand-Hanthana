@@ -35,11 +35,11 @@ export default async function ContactPage() {
             backgroundPosition: 'center',
           }}
         >
-          <div className="space-y-6 lg:col-span-5">
-            <span className="text-eyebrow inline-block rounded-full border border-white/25 bg-white/10 px-4 py-1.5 text-[var(--accent-on-dark)]">
+          <div className="han-blur-stagger space-y-6 lg:col-span-5">
+            <span className="han-blur-item text-eyebrow inline-block rounded-full border border-white/25 bg-white/10 px-4 py-1.5 text-[var(--accent-on-dark)]">
               Location &amp; Contact
             </span>
-            <h1 className="text-display-h1">
+            <h1 className="han-word-reveal text-display-h1">
               Write to us,{' '}
               <span className="text-[var(--ink-inverse-muted)]">or call the house</span>
             </h1>

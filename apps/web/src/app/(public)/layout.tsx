@@ -6,13 +6,14 @@ import { CurrencyProvider } from '@/lib/currency-context';
 import { GlassHeader } from '@/components/ui/GlassHeader';
 import { DarkFooter } from '@/components/ui/DarkFooter';
 import { ScrollTopRing } from '@/components/ui/ScrollTopRing';
+import { MotionProvider } from '@/components/motion/MotionProvider';
 
 export default async function PublicLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const { settings, themeTokens } = await getBootstrap();
+  const { settings, themeTokens, menuShowcase } = await getBootstrap();
   const themeCss = buildThemeStyleCss(themeTokens);
 
   return (
@@ -38,7 +39,8 @@ export default async function PublicLayout({
           </Script>
         </>
       )}
-      <GlassHeader settings={settings} />
+      <MotionProvider />
+      <GlassHeader settings={settings} menuShowcase={menuShowcase} />
       <main className="min-h-screen">{children}</main>
       <DarkFooter settings={settings} />
       <ScrollTopRing />

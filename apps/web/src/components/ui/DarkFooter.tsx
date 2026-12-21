@@ -13,11 +13,11 @@ export function DarkFooter({ settings }: { settings: PublicSiteSettings }) {
   ].filter((s): s is { label: string; href: string } => Boolean(s.href));
 
   return (
-    <footer className="px-2.5 pb-2.5 sm:px-4 sm:pb-4">
+    <footer className="han-footer-reveal px-2.5 pb-2.5 sm:px-4 sm:pb-4">
       <div className="relative mx-auto max-w-[1700px] overflow-hidden rounded-[28px] bg-[var(--surface-inverse)] px-6 pt-14 pb-8 text-[var(--surface-canvas)] sm:px-12 lg:px-16">
         <div className="grid gap-12 lg:grid-cols-12">
           {/* Left Identity & Contact */}
-          <div className="space-y-5 lg:col-span-5">
+          <div className="han-footer-item space-y-5 lg:col-span-5">
             <p className="text-eyebrow text-[var(--accent-on-dark)]">
               Est. {settings.establishedYear} · {settings.elevationLabel}
             </p>
@@ -78,7 +78,7 @@ export function DarkFooter({ settings }: { settings: PublicSiteSettings }) {
           </div>
 
           {/* Right 3 Columns */}
-          <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-7 lg:pl-10">
+          <div className="han-footer-item grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-7 lg:pl-10">
             <div>
               <p className="text-eyebrow mb-4 text-[var(--accent-on-dark)]">Stay</p>
               <ul className="space-y-2.5 text-sm text-[var(--ink-inverse-muted)]">
@@ -148,7 +148,7 @@ export function DarkFooter({ settings }: { settings: PublicSiteSettings }) {
         </div>
 
         {/* Hairline + Legal */}
-        <div className="mt-14 flex flex-col items-start justify-between gap-4 border-t border-white/15 pt-6 text-xs text-[var(--ink-inverse-muted)] sm:flex-row sm:items-center">
+        <div className="han-footer-item mt-14 flex flex-col items-start justify-between gap-4 border-t border-white/15 pt-6 text-xs text-[var(--ink-inverse-muted)] sm:flex-row sm:items-center">
           <p>
             © {new Date().getFullYear()} {settings.propertyName}. All rights reserved.
           </p>

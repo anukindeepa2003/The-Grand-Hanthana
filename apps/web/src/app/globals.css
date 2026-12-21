@@ -134,6 +134,7 @@
   to {
     opacity: 1;
     transform: none;
+    filter: none;
   }
 }
 
@@ -150,14 +151,133 @@
     transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Atheria-inspired GSAP motion helpers */
+.han-word {
+  display: inline-block;
+  will-change: transform, opacity, filter;
+}
+
+.han-image-reveal {
+  overflow: hidden;
+}
+
+/* Subtle organic ambient float for the 4 floating story cards */
+@keyframes han-float-slow {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0);
+  }
+}
+
+@keyframes han-float-slow-alt {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0);
+  }
+  50% {
+    transform: translate3d(0, 9px, 0);
+  }
+}
+
+.han-float-a {
+  animation: han-float-slow 6.4s ease-in-out infinite;
+}
+
+.han-float-b {
+  animation: han-float-slow-alt 7.2s ease-in-out 0.7s infinite;
+}
+
+.han-float-c {
+  animation: han-float-slow-alt 6.8s ease-in-out 1.2s infinite;
+}
+
+.han-float-d {
+  animation: han-float-slow 7.6s ease-in-out 0.4s infinite;
+}
+
+/* Bento Camera-Zoom final state (toggled by GSAP Flip) */
+.han-bento-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: repeat(6, minmax(0, 1fr));
+  gap: 1rem;
+  height: min(76vh, 640px);
+  position: relative;
+}
+
+.han-bento-tile {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+}
+
+.han-bento-tile--0 {
+  grid-column: 4 / 10;
+  grid-row: 1 / 5;
+  z-index: 3;
+}
+
+.han-bento-tile--1 {
+  grid-column: 1 / 4;
+  grid-row: 1 / 4;
+}
+
+.han-bento-tile--2 {
+  grid-column: 10 / 13;
+  grid-row: 1 / 4;
+}
+
+.han-bento-tile--3 {
+  grid-column: 1 / 6;
+  grid-row: 4 / 7;
+}
+
+.han-bento-tile--4 {
+  grid-column: 6 / 13;
+  grid-row: 5 / 7;
+}
+
+.han-bento-grid.is-zoomed .han-bento-tile--0 {
+  position: absolute;
+  inset: 0;
+  border-radius: 22px;
+  z-index: 5;
+}
+
+.han-bento-grid.is-zoomed .han-bento-tile--1 {
+  transform: translate3d(-115%, -35%, 0) scale(0.92);
+  opacity: 0.15;
+}
+
+.han-bento-grid.is-zoomed .han-bento-tile--2 {
+  transform: translate3d(115%, -35%, 0) scale(0.92);
+  opacity: 0.15;
+}
+
+.han-bento-grid.is-zoomed .han-bento-tile--3 {
+  transform: translate3d(-85%, 110%, 0) scale(0.92);
+  opacity: 0.15;
+}
+
+.han-bento-grid.is-zoomed .han-bento-tile--4 {
+  transform: translate3d(85%, 110%, 0) scale(0.92);
+  opacity: 0.15;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
   .reveal-pending,
-  .reveal-visible {
+  .reveal-visible,
+  .han-float-a,
+  .han-float-b,
+  .han-float-c,
+  .han-float-d {
     opacity: 1 !important;
     transform: none !important;
+    filter: none !important;
     animation: none !important;
     transition: none !important;
   }

@@ -63,10 +63,26 @@ export interface PublicSiteSettings {
   turnstileEnabled: boolean;
 }
 
+export interface MenuShowcaseCard {
+  title: string;
+  subtitle?: string;
+  href: string;
+  imageUrl: string;
+  imageAlt: string;
+}
+
+export interface MenuShowcaseData {
+  eyebrow?: string;
+  featuredCard: MenuShowcaseCard;
+  topCard: MenuShowcaseCard;
+  bottomCard: MenuShowcaseCard;
+}
+
 export interface BootstrapData {
   settings: PublicSiteSettings;
   themeTokens: ThemeTokens;
   pages: Array<{ slug: string; metaTitle: string }>;
+  menuShowcase?: MenuShowcaseData | null;
 }
 
 export interface CmsSectionDto {

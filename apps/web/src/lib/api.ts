@@ -27,6 +27,30 @@ export function getClientApiBase(): string {
 
 export const FALLBACK_BOOTSTRAP: BootstrapData = {
   themeTokens: DEFAULT_THEME_TOKENS,
+  menuShowcase: {
+    eyebrow: 'The Grand Hanthana',
+    featuredCard: {
+      title: 'The Sanctuary',
+      subtitle: 'Perched at 2,500 ft above Kandy’s misty tea hills.',
+      href: '/about',
+      imageUrl: '/images/seed/hero-hanthana.webp',
+      imageAlt: 'Sunrise over Hanthana tea hills and Kandy peaks',
+    },
+    topCard: {
+      title: 'Rooms & Suites',
+      subtitle: 'Six serene sanctuaries with mountain balconies.',
+      href: '/accommodation',
+      imageUrl: '/images/seed/room-1.webp',
+      imageAlt: 'Grand Deluxe Family Suite with panoramic balcony',
+    },
+    bottomCard: {
+      title: 'Hanthana & Kandy',
+      subtitle: 'Cloud-forest trails, tea estates & Sacred Kandy.',
+      href: '/experiences',
+      imageUrl: '/images/seed/kandy-temple.webp',
+      imageAlt: 'Illuminated Sri Dalada Maligawa reflected on Kandy Lake',
+    },
+  },
   pages: [
     { slug: 'home', metaTitle: 'The Grand Hanthana | Luxury Mountain Sanctuary in Kandy' },
     { slug: 'about', metaTitle: 'About Us | The Grand Hanthana' },

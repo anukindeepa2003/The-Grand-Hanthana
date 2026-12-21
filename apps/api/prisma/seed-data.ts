@@ -1544,19 +1544,29 @@ export function buildSeedData(): VerifiedSeedData {
           ],
           images: [
             {
-              url: '/images/seed/outside-ridge.webp',
-              alt: 'Hanthana ridge panorama at dawn',
+              url: '/images/seed/hanthana-valley-sunrise.webp',
+              alt: 'Golden sunburst through morning mist in the Hanthana valley',
               caption: 'Dawn mist rolling through the Hanthana valley',
             },
             {
-              url: '/images/seed/outside-canopy.webp',
-              alt: 'Forest canopy beside Dunumadalawa Road',
-              caption: 'Adjacent Dunumadalawa forest reserve',
+              url: '/images/seed/hero-hanthana.webp',
+              alt: 'Emerald Ceylon tea estates climbing the Hanthana peaks',
+              caption: 'Panoramic Hanthana tea hills',
             },
             {
               url: '/images/seed/outside-terrace.webp',
-              alt: 'Open-air terrace lounge overlooking tea estates',
+              alt: 'Candlelit terrace lounge overlooking misty Hanthana hills',
               caption: 'Upper ridge viewing terrace',
+            },
+            {
+              url: '/images/seed/hanthana-tea-harvest.webp',
+              alt: 'Ceylon tea harvest along misty mountain slopes',
+              caption: 'Neighboring Hanthana tea estates',
+            },
+            {
+              url: '/images/seed/about-hero.webp',
+              alt: 'Sea of clouds drifting above the Kandy highlands',
+              caption: 'Above the clouds at 2,500 ft',
             },
           ],
         }),
@@ -1621,6 +1631,24 @@ export function buildSeedData(): VerifiedSeedData {
           primaryImageAlt: 'Warm timber architecture of The Grand Hanthana exterior',
           secondaryImageUrl: '/images/seed/heritage-detail.webp',
           secondaryImageAlt: 'Handcrafted teak lounge interior at The Grand Hanthana',
+          floatingImages: [
+            {
+              url: '/images/seed/about-story.webp',
+              alt: 'Warm colonial lobby and welcoming Kandyan hospitality',
+            },
+            {
+              url: '/images/seed/room-1.webp',
+              alt: 'Grand Deluxe Family Suite overlooking misty hills',
+            },
+            {
+              url: '/images/seed/dining-table.webp',
+              alt: 'Candlelit terrace dining above Kandy',
+            },
+            {
+              url: '/images/seed/hanthana-tea-harvest.webp',
+              alt: 'Misty Hanthana Ceylon tea slopes',
+            },
+          ],
         }),
         makeSection('arrival', 6, {
           eyebrow: 'Getting Here',
@@ -1658,6 +1686,30 @@ export function buildSeedData(): VerifiedSeedData {
           secondaryCtaLabel: 'Message on WhatsApp',
           secondaryCtaHref: '/contact',
         }),
+        makeSection('menu_showcase', 8, {
+          eyebrow: 'The Grand Hanthana',
+          featuredCard: {
+            title: 'The Sanctuary',
+            subtitle: 'Perched at 2,500 ft above Kandy’s misty tea hills.',
+            href: '/about',
+            imageUrl: '/images/seed/hero-hanthana.webp',
+            imageAlt: 'Sunrise over Hanthana tea hills and Kandy peaks',
+          },
+          topCard: {
+            title: 'Rooms & Suites',
+            subtitle: 'Six serene sanctuaries with mountain balconies.',
+            href: '/accommodation',
+            imageUrl: '/images/seed/room-1.webp',
+            imageAlt: 'Grand Deluxe Family Suite with panoramic balcony',
+          },
+          bottomCard: {
+            title: 'Hanthana & Kandy',
+            subtitle: 'Cloud-forest trails, tea estates & Sacred Kandy.',
+            href: '/experiences',
+            imageUrl: '/images/seed/kandy-temple.webp',
+            imageAlt: 'Illuminated Sri Dalada Maligawa reflected on Kandy Lake',
+          },
+        }),
       ],
     },
     {
@@ -1687,6 +1739,24 @@ export function buildSeedData(): VerifiedSeedData {
           ],
           imageUrl: '/images/seed/about-story.webp',
           imageAlt: 'Sunlit lounge overlooking Hanthana greenery',
+          floatingImages: [
+            {
+              url: '/images/seed/about-story.webp',
+              alt: 'Colonial timber lounge and Kandyan hospitality',
+            },
+            {
+              url: '/images/seed/room-2.webp',
+              alt: 'Deluxe Double Room mountain sunrise balcony',
+            },
+            {
+              url: '/images/seed/kandy-temple.webp',
+              alt: 'Temple of the Sacred Tooth Relic on Kandy Lake',
+            },
+            {
+              url: '/images/seed/hanthana-valley-sunrise.webp',
+              alt: 'Golden rays piercing Hanthana valley mist',
+            },
+          ],
         }),
         makeSection('about_values', 3, {
           eyebrow: 'Hospitality Principles',

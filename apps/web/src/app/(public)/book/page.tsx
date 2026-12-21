@@ -51,13 +51,13 @@ export default async function BookPage({
   return (
     <div className="pt-28 pb-24">
       <div className="container-wide space-y-12">
-        <div className="max-w-2xl space-y-3">
-          <p className="text-eyebrow text-[var(--accent-primary)]">Direct Reservations</p>
-          <h1 className="text-display-h1">
+        <div className="han-blur-stagger max-w-2xl space-y-3">
+          <p className="han-blur-item text-eyebrow text-[var(--accent-primary)]">Direct Reservations</p>
+          <h1 className="han-word-reveal text-display-h1">
             Plan your stay,{' '}
             <span className="text-[var(--ink-muted)]">book today, pay later</span>
           </h1>
-          <p className="text-sm text-[var(--ink-muted)]">
+          <p className="han-blur-item text-sm text-[var(--ink-muted)]">
             Live multi-unit availability synced across channels · Transparent Resident (LKR) &amp;
             International (USD) rates · Instant {bootstrap.settings.pendingHoldHours}-hour hold.
           </p>

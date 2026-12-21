@@ -17,13 +17,13 @@ export default async function GalleryPage() {
   return (
     <div className="pt-32 pb-24">
       <div className="container-wide space-y-12">
-        <div className="max-w-2xl space-y-4">
-          <p className="text-eyebrow text-[var(--accent-primary)]">Gallery</p>
-          <h1 className="text-display-h1">
+        <div className="han-blur-stagger max-w-2xl space-y-4">
+          <p className="han-blur-item text-eyebrow text-[var(--accent-primary)]">Gallery</p>
+          <h1 className="han-word-reveal text-display-h1">
             Visual poetry,{' '}
             <span className="text-[var(--ink-muted)]">above the clouds</span>
           </h1>
-          <p className="text-base text-[var(--ink-muted)]">
+          <p className="han-blur-item text-base text-[var(--ink-muted)]">
             Glimpses of our rooms, misty mountain terraces, Ceylon tea table, and the
             surrounding Hanthana hills.
           </p>

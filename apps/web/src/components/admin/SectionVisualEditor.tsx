@@ -81,6 +81,11 @@ const SECTION_META: Record<string, { label: string; placement: string; darkPrevi
     label: 'Policy / Legal Document',
     placement: 'Full structured Markdown text shown on this policy page',
   },
+  menu_showcase: {
+    label: '3-Line Drop-Down Menu Photo Cards',
+    placement: 'Top dark curtain menu (≡) — 1 tall left feature card + 2 stacked right cards',
+    darkPreview: true,
+  },
 };
 
 function getString(obj: Record<string, unknown>, key: string): string {
@@ -118,13 +123,23 @@ function SectionMiniPreview({
 
   // Gather preview photos from whichever image keys exist in this section
   const previewImages: string[] = [];
+  if (sectionKey === 'menu_showcase') {
+    for (const key of ['featuredCard', 'topCard', 'bottomCard']) {
+      const card = data[key] as { imageUrl?: string } | undefined;
+      if (card?.imageUrl) previewImages.push(card.imageUrl);
+    }
+  }
   for (const k of ['imageUrl', 'primaryImageUrl', 'secondaryImageUrl']) {
     const v = getString(data, k);
     if (v) previewImages.push(v);
   }
+  const floatImgs = getArray<{ url?: string }>(data, 'floatingImages');
+  for (const img of floatImgs) {
+    if (img?.url && !previewImages.includes(img.url)) previewImages.push(img.url);
+  }
   const arrImages = getArray<{ url?: string }>(data, 'images');
   for (const img of arrImages) {
-    if (img?.url) previewImages.push(img.url);
+    if (img?.url && !previewImages.includes(img.url)) previewImages.push(img.url);
   }
   if (previewImages.length === 0 && sectionKey === 'day_timeline') {
     previewImages.push('/images/seed/outside-ridge.webp');
@@ -274,7 +289,7 @@ export function SectionVisualEditor({
     }
   };
 
-  const hasEditorialHeader = sectionKey !== 'legal_body';
+  const hasEditorialHeader = sectionKey !== 'legal_body' && sectionKey !== 'menu_showcase';
 
   return (
     <div className="space-y-4 rounded-[18px] border border-[var(--border-subtle)] bg-[var(--surface-raised)] p-5">
@@ -509,15 +524,39 @@ export function SectionVisualEditor({
                 </div>
               </div>
 
-              {/* 3 Collage Photos */}
+              {/* 5 Bento Camera-Zoom Photos */}
               <div className="space-y-2">
-                <span className="font-semibold text-[var(--ink-muted)]">Collage Photographs</span>
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-[var(--ink-muted)]">
+                    Bento Camera-Zoom Photographs (Photo #1 is the Center Zoom Hero)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const list = getArray<{ url: string; alt: string; caption?: string }>(
+                        data,
+                        'images',
+                      );
+                      updateField('images', [
+                        ...list,
+                        {
+                          url: '/images/seed/hero-hanthana.webp',
+                          alt: 'Hanthana hills view',
+                          caption: 'Hanthana Ridge',
+                        },
+                      ]);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-tint)] px-3 py-1 font-semibold"
+                  >
+                    <Plus className="h-3 w-3" /> Add Photo
+                  </button>
+                </div>
                 <div className="grid gap-3 md:grid-cols-3">
                   {getArray<{ url: string; alt: string; caption?: string }>(data, 'images').map(
                     (img, idx, arr) => (
                       <ImageSlotPicker
                         key={idx}
-                        label={`Photo #${idx + 1}`}
+                        label={idx === 0 ? 'Photo #1 (Center Zoom Focal)' : `Bento Photo #${idx + 1}`}
                         imageUrl={img.url}
                         imageAlt={img.alt}
                         onChange={({ url, alt }) => {
@@ -525,6 +564,15 @@ export function SectionVisualEditor({
                           next[idx] = { ...img, url, alt };
                           updateField('images', next);
                         }}
+                        onClear={
+                          arr.length > 1
+                            ? () =>
+                                updateField(
+                                  'images',
+                                  arr.filter((_, i) => i !== idx),
+                                )
+                            : undefined
+                        }
                       />
                     ),
                   )}
@@ -671,25 +719,39 @@ export function SectionVisualEditor({
                   className="w-full rounded-[10px] bg-[var(--surface-tint)] px-3 py-2.5 outline-none"
                 />
               </label>
-              <div className="grid gap-3 md:grid-cols-2">
-                <ImageSlotPicker
-                  label="Left Story Photograph"
-                  imageUrl={getString(data, 'primaryImageUrl')}
-                  imageAlt={getString(data, 'primaryImageAlt')}
-                  onChange={({ url, alt }) => {
-                    updateField('primaryImageUrl', url);
-                    if (alt) updateField('primaryImageAlt', alt);
-                  }}
-                />
-                <ImageSlotPicker
-                  label="Right Story Photograph"
-                  imageUrl={getString(data, 'secondaryImageUrl')}
-                  imageAlt={getString(data, 'secondaryImageAlt')}
-                  onChange={({ url, alt }) => {
-                    updateField('secondaryImageUrl', url);
-                    if (alt) updateField('secondaryImageAlt', alt);
-                  }}
-                />
+              <div className="space-y-2">
+                <span className="font-semibold text-[var(--ink-muted)]">
+                  4 Floating Corner Photos (Mouse-Parallax Story Stage)
+                </span>
+                <div className="grid gap-3 md:grid-cols-2">
+                  {(['Top-Left Floating Photo', 'Top-Right Floating Photo', 'Bottom-Left Floating Photo', 'Bottom-Right Floating Photo'] as const).map(
+                    (cornerLabel, idx) => {
+                      const current = getArray<{ url: string; alt: string }>(data, 'floatingImages');
+                      const fallbackDefaults = [
+                        { url: getString(data, 'primaryImageUrl') || '/images/seed/about-story.webp', alt: 'Hospitality' },
+                        { url: '/images/seed/room-1.webp', alt: 'Suite view' },
+                        { url: '/images/seed/dining-table.webp', alt: 'Terrace dining' },
+                        { url: getString(data, 'secondaryImageUrl') || '/images/seed/hanthana-tea-harvest.webp', alt: 'Tea slopes' },
+                      ];
+                      const item = current[idx] ?? fallbackDefaults[idx];
+                      return (
+                        <ImageSlotPicker
+                          key={cornerLabel}
+                          label={cornerLabel}
+                          imageUrl={item.url}
+                          imageAlt={item.alt}
+                          onChange={({ url, alt }) => {
+                            const next = Array.from({ length: 4 }, (_, i) => current[i] ?? fallbackDefaults[i]);
+                            next[idx] = { url, alt };
+                            updateField('floatingImages', next);
+                            if (idx === 0) updateField('primaryImageUrl', url);
+                            if (idx === 3) updateField('secondaryImageUrl', url);
+                          }}
+                        />
+                      );
+                    },
+                  )}
+                </div>
               </div>
             </div>
           )}
@@ -882,15 +944,39 @@ export function SectionVisualEditor({
                   </div>
                 ))}
               </div>
-              <ImageSlotPicker
-                label="Story Chapter Photo"
-                imageUrl={getString(data, 'imageUrl')}
-                imageAlt={getString(data, 'imageAlt')}
-                onChange={({ url, alt }) => {
-                  updateField('imageUrl', url);
-                  if (alt) updateField('imageAlt', alt);
-                }}
-              />
+              <div className="space-y-2">
+                <span className="font-semibold text-[var(--ink-muted)]">
+                  4 Floating Corner Photos (About Story Stage)
+                </span>
+                <div className="grid gap-3 md:grid-cols-2">
+                  {(['Top-Left Floating Photo', 'Top-Right Floating Photo', 'Bottom-Left Floating Photo', 'Bottom-Right Floating Photo'] as const).map(
+                    (cornerLabel, idx) => {
+                      const current = getArray<{ url: string; alt: string }>(data, 'floatingImages');
+                      const fallbackDefaults = [
+                        { url: getString(data, 'imageUrl') || '/images/seed/about-story.webp', alt: 'Colonial lounge' },
+                        { url: '/images/seed/room-2.webp', alt: 'Mountain balcony room' },
+                        { url: '/images/seed/kandy-temple.webp', alt: 'Sri Dalada Maligawa' },
+                        { url: '/images/seed/hanthana-valley-sunrise.webp', alt: 'Hanthana sunrise' },
+                      ];
+                      const item = current[idx] ?? fallbackDefaults[idx];
+                      return (
+                        <ImageSlotPicker
+                          key={cornerLabel}
+                          label={cornerLabel}
+                          imageUrl={item.url}
+                          imageAlt={item.alt}
+                          onChange={({ url, alt }) => {
+                            const next = Array.from({ length: 4 }, (_, i) => current[i] ?? fallbackDefaults[i]);
+                            next[idx] = { url, alt };
+                            updateField('floatingImages', next);
+                            if (idx === 0) updateField('imageUrl', url);
+                          }}
+                        />
+                      );
+                    },
+                  )}
+                </div>
+              </div>
             </div>
           )}
 
@@ -1045,6 +1131,88 @@ export function SectionVisualEditor({
                   </div>
                 </div>
               ))}
+            </div>
+          )}
+
+          {/* 3-LINE CURTAIN MENU SHOWCASE CARDS */}
+          {sectionKey === 'menu_showcase' && (
+            <div className="space-y-4">
+              <label className="block space-y-1">
+                <span className="font-semibold text-[var(--ink-muted)]">Menu Eyebrow Heading</span>
+                <input
+                  value={getString(data, 'eyebrow')}
+                  onChange={(e) => updateField('eyebrow', e.target.value)}
+                  className="w-full rounded-[10px] bg-[var(--surface-tint)] px-3 py-2.5 outline-none"
+                />
+              </label>
+
+              <div className="grid gap-4 lg:grid-cols-3">
+                {(
+                  [
+                    ['featuredCard', 'Tall Left Feature Card'],
+                    ['topCard', 'Top-Right Stacked Card'],
+                    ['bottomCard', 'Bottom-Right Stacked Card'],
+                  ] as const
+                ).map(([cardKey, slotTitle]) => {
+                  const card = (data[cardKey] as {
+                    title?: string;
+                    subtitle?: string;
+                    href?: string;
+                    imageUrl?: string;
+                    imageAlt?: string;
+                  }) ?? {
+                    title: '',
+                    subtitle: '',
+                    href: '/',
+                    imageUrl: '',
+                    imageAlt: '',
+                  };
+                  const updateCard = (patch: Partial<typeof card>) =>
+                    updateField(cardKey, { ...card, ...patch });
+
+                  return (
+                    <div
+                      key={cardKey}
+                      className="space-y-2.5 rounded-[14px] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] p-3.5"
+                    >
+                      <p className="text-[11px] font-bold text-[var(--accent-primary)] uppercase">
+                        {slotTitle}
+                      </p>
+                      <ImageSlotPicker
+                        label="Card Photo"
+                        imageUrl={card.imageUrl || ''}
+                        imageAlt={card.imageAlt || card.title || ''}
+                        onChange={({ url, alt }) => updateCard({ imageUrl: url, imageAlt: alt })}
+                      />
+                      <label className="block space-y-1">
+                        <span className="font-semibold text-[var(--ink-muted)]">Card Title</span>
+                        <input
+                          value={card.title || ''}
+                          onChange={(e) => updateCard({ title: e.target.value })}
+                          className="w-full rounded-[8px] bg-[var(--surface-tint)] px-2.5 py-2 font-semibold"
+                        />
+                      </label>
+                      <label className="block space-y-1">
+                        <span className="font-semibold text-[var(--ink-muted)]">Subtitle</span>
+                        <input
+                          value={card.subtitle || ''}
+                          onChange={(e) => updateCard({ subtitle: e.target.value })}
+                          className="w-full rounded-[8px] bg-[var(--surface-tint)] px-2.5 py-2"
+                        />
+                      </label>
+                      <label className="block space-y-1">
+                        <span className="font-semibold text-[var(--ink-muted)]">Link Destination</span>
+                        <input
+                          value={card.href || '/'}
+                          onChange={(e) => updateCard({ href: e.target.value })}
+                          placeholder="/accommodation"
+                          className="w-full rounded-[8px] bg-[var(--surface-tint)] px-2.5 py-2 font-mono"
+                        />
+                      </label>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
 

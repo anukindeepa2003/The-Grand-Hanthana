@@ -31,40 +31,47 @@ export function DayTimeline({
     >
       <div className="container-narrow">
         <div className="rounded-[24px] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] p-8 shadow-2xl sm:p-12 lg:p-16">
-          <div className="mx-auto max-w-xl text-center">
-            <p className="text-eyebrow text-[var(--accent-primary)]">{eyebrow}</p>
-            <h2 className="text-display-h2 mt-3">
+          <div className="han-blur-stagger mx-auto max-w-xl text-center">
+            <p className="han-blur-item text-eyebrow text-[var(--accent-primary)]">{eyebrow}</p>
+            <h2 className="han-word-reveal text-display-h2 mt-3">
               {headlinePrimary}{' '}
               <span className="text-[var(--ink-muted)]">{headlineMuted}</span>
             </h2>
           </div>
 
-          <div className="relative mt-12">
-            {/* Central spine on md+ */}
+          <div className="han-timeline-list relative mt-12">
+            {/* Central spine track + GSAP scroll-drawn fill (Atheria atheria-timeline.js) */}
             <div
               aria-hidden="true"
-              className="absolute top-0 bottom-0 left-3 w-px bg-[var(--border-subtle)] md:left-1/2"
-            />
+              className="absolute top-0 bottom-0 left-3 w-px bg-[var(--border-subtle)]/50 md:left-1/2"
+            >
+              <div className="han-timeline-spine-fill h-full w-full bg-[var(--accent-primary)]" />
+            </div>
 
             <div className="space-y-8">
               {entries.map((item, idx) => {
                 const label = item.time || item.timeLabel || '';
+                const isEven = idx % 2 === 0;
                 return (
                 <div
                   key={`${label}-${item.title}`}
                   className={`relative grid gap-4 pl-10 md:grid-cols-2 md:gap-12 md:pl-0 ${
-                    idx % 2 === 0 ? '' : 'md:[&>*:first-child]:order-2'
+                    isEven ? '' : 'md:[&>*:first-child]:order-2'
                   }`}
                 >
                   <span
                     aria-hidden="true"
-                    className="absolute top-2 left-[7px] h-2.5 w-2.5 rounded-full bg-[var(--surface-inverse)] ring-4 ring-[var(--surface-canvas)] md:left-1/2 md:-translate-x-1/2"
+                    className="han-scale-pop absolute top-2 left-[7px] h-2.5 w-2.5 rounded-full bg-[var(--accent-primary)] ring-4 ring-[var(--surface-canvas)] md:left-1/2 md:-translate-x-1/2"
                   />
-                  <div className={idx % 2 === 0 ? 'md:text-right' : 'md:text-left'}>
+                  <div
+                    className={`${isEven ? 'han-slide-left md:text-right' : 'han-slide-right md:text-left'}`}
+                  >
                     <p className="text-eyebrow text-[var(--accent-primary)]">{label}</p>
                     <h3 className="font-display mt-1 text-2xl font-normal">{item.title}</h3>
                   </div>
-                  <div className="border-b border-[var(--border-subtle)] pb-6 md:border-b-0 md:pb-0">
+                  <div
+                    className={`${isEven ? 'han-slide-right' : 'han-slide-left'} border-b border-[var(--border-subtle)] pb-6 md:border-b-0 md:pb-0`}
+                  >
                     <p className="text-sm leading-relaxed text-[var(--ink-muted)]">
                       {item.description}
                     </p>
