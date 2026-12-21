@@ -23,6 +23,7 @@ export const HeroSectionSchema = z.object({
   imageAlt: NonEmptyString,
   secondaryCtaLabel: z.string().trim().optional(),
   secondaryCtaHref: z.string().trim().optional(),
+  showIntroPreloader: z.boolean().optional(),
 });
 
 export const OutsideBentoSectionSchema = z.object({

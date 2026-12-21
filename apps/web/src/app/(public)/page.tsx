@@ -19,6 +19,7 @@ import { GuestBook } from '@/components/public/GuestBook';
 import { FaqAccordion } from '@/components/public/FaqAccordion';
 import { BentoCameraZoom } from '@/components/motion/BentoCameraZoom';
 import { FloatingStoryStage } from '@/components/motion/FloatingStoryStage';
+import { HomeIntroPreloader } from '@/components/motion/HomeIntroPreloader';
 
 export async function generateMetadata(): Promise<Metadata> {
   const [bootstrap, page] = await Promise.all([getBootstrap(), getCmsPage('home')]);
@@ -50,6 +51,7 @@ export default async function HomePage() {
     heroImageUrl?: string;
     imageUrl?: string;
     imageAlt?: string;
+    showIntroPreloader?: boolean;
   }>(page, 'hero');
 
   const outside = resolveSection<{
@@ -120,6 +122,12 @@ export default async function HomePage() {
 
   return (
     <>
+      <HomeIntroPreloader
+        enabled={hero?.showIntroPreloader !== false}
+        heroImageUrl={hero?.heroImageUrl || hero?.imageUrl || '/images/seed/hero-hanthana.webp'}
+        propertyName={settings.propertyName}
+        elevationLabel={settings.elevationLabel}
+      />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(hotelJsonLd) }}

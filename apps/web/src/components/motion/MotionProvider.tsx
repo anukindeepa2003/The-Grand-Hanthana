@@ -324,11 +324,34 @@ export function MotionProvider() {
     });
 
     const onLayoutSettled = () => ScrollTrigger.refresh();
+    const onIntroComplete = () => {
+      const heroWords = Array.from(
+        document.querySelectorAll<HTMLElement>('.han-word-reveal .han-word'),
+      ).filter((el) => isNearTopViewport(el));
+      if (heroWords.length) {
+        gsap.fromTo(
+          heroWords,
+          { opacity: 0, y: 20, filter: 'blur(8px)' },
+          {
+            opacity: 1,
+            y: 0,
+            filter: 'blur(0px)',
+            duration: 0.8,
+            stagger: 0.036,
+            ease: 'power3.out',
+            clearProps: 'filter,transform,willChange',
+          },
+        );
+      }
+      ScrollTrigger.refresh();
+    };
     window.addEventListener('hanthana:layout-settled', onLayoutSettled);
+    window.addEventListener('hanthana:intro-complete', onIntroComplete);
 
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener('hanthana:layout-settled', onLayoutSettled);
+      window.removeEventListener('hanthana:intro-complete', onIntroComplete);
       ctx?.revert();
     };
   }, [pathname]);

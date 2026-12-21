@@ -441,6 +441,24 @@ export function SectionVisualEditor({
                   if (alt) updateField('imageAlt', alt);
                 }}
               />
+              {pageSlug === 'home' && (
+                <label className="flex items-center justify-between gap-3 rounded-[12px] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] px-4 py-3">
+                  <div>
+                    <p className="font-semibold text-[var(--surface-inverse)]">
+                      Opening Portal Animation (GH → Peaks → Ceylon Tea Leaf)
+                    </p>
+                    <p className="text-[11px] text-[var(--ink-muted)]">
+                      Plays on fresh homepage visits / full reloads; skipped during in-site navigation.
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={data.showIntroPreloader !== false}
+                    onChange={(e) => updateField('showIntroPreloader', e.target.checked)}
+                    className="h-5 w-5 shrink-0 accent-[var(--accent-primary)]"
+                  />
+                </label>
+              )}
             </div>
           )}
 
